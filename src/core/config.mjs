@@ -242,6 +242,18 @@ export function isAiEnabled() {
   return Boolean(config.ai?.enabled);
 }
 
+export function isAiConfigured(ai = config.ai) {
+  const provider = ai?.provider === "ollama" ? "ollama" : "cloud";
+  if (provider === "ollama") {
+    return Boolean(ai?.ollama?.model?.trim());
+  }
+  return Boolean(ai?.cloud?.apiKey?.trim() && ai?.cloud?.model?.trim());
+}
+
+export function isAiAvailable() {
+  return Boolean(config.ai?.enabled) && isAiConfigured();
+}
+
 export function getActiveAiProvider() {
   return config.ai?.provider === "ollama" ? "ollama" : "cloud";
 }
@@ -268,7 +280,7 @@ export async function saveAiActions(actions) {
 }
 
 function applyAiEnabledState() {
-  const enabled = isAiEnabled();
+  const enabled = isAiAvailable();
   document.documentElement.classList.toggle("ai-disabled", !enabled);
 }
 

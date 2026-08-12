@@ -4,6 +4,7 @@ const SVG_FALLBACK = `<svg viewBox="0 0 680 360" width="100%" role="img" xmlns="
   <rect x="40" y="40" width="600" height="280" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
   <text x="340" y="180" text-anchor="middle" style="font-size:22px;fill:#334155">SVG</text>
 </svg>`;
+const MAX_SVG_CODE_LENGTH = 250000;
 
 export const SvgDiagram = Node.create({
   name: "svgDiagram",
@@ -90,16 +91,29 @@ export const SvgDiagram = Node.create({
 });
 
 export function renderSvgDiagram(element, code) {
-  element.innerHTML = sanitizeSvgCode(code);
-  const svg = element.querySelector("svg");
-  if (!svg) {
+  element.innerHTML = "";
+  if (isSvgCodeTooLarge(code)) {
+    element.innerHTML = `<div class="svg-diagram__error">SVG is too large to preview safely.</div>`;
+    return;
+  }
+  const sanitized = sanitizeSvgCode(code);
+  if (!sanitized) {
     element.innerHTML = `<div class="svg-diagram__error">Invalid SVG</div>`;
     return;
   }
-  normalizeSvgElement(svg);
+  const img = document.createElement("img");
+  img.className = "svg-diagram__image";
+  img.alt = "SVG preview";
+  img.decoding = "async";
+  img.loading = "lazy";
+  img.src = createSvgPreviewUrl(sanitized);
+  element.appendChild(img);
 }
 
 export function normalizeSvgCode(code) {
+  if (isSvgCodeTooLarge(code)) {
+    return "";
+  }
   const sanitized = sanitizeSvgCode(code);
   const template = document.createElement("template");
   template.innerHTML = sanitized;
@@ -112,6 +126,9 @@ export function normalizeSvgCode(code) {
 }
 
 export function getSvgDiagramDimensions(code) {
+  if (isSvgCodeTooLarge(code)) {
+    return { width: 680, height: 360 };
+  }
   const template = document.createElement("template");
   template.innerHTML = sanitizeSvgCode(code);
   const svg = template.content.querySelector("svg");
@@ -146,6 +163,9 @@ function applySvgScale(wrapper, scale) {
 }
 
 function sanitizeSvgCode(code) {
+  if (isSvgCodeTooLarge(code)) {
+    return "";
+  }
   const template = document.createElement("template");
   template.innerHTML = String(code || "").trim();
   const svg = template.content.querySelector("svg");
@@ -153,12 +173,19 @@ function sanitizeSvgCode(code) {
     return "";
   }
 
-  svg.querySelectorAll("script, foreignObject, iframe, object, embed").forEach((element) => element.remove());
+  svg.querySelectorAll("script, foreignObject, iframe, object, embed, style, link").forEach((element) => element.remove());
   svg.querySelectorAll("*").forEach((element) => {
     [...element.attributes].forEach((attribute) => {
       const name = attribute.name.toLowerCase();
-      const value = attribute.value.trim().toLowerCase();
-      if (name.startsWith("on") || value.startsWith("javascript:")) {
+      const value = attribute.value.trim().toLowerCase().replace(/\s+/g, "");
+      if (
+        name.startsWith("on") ||
+        name === "style" ||
+        value.startsWith("javascript:") ||
+        value.includes("position:fixed") ||
+        value.includes("position:absolute") ||
+        value.includes("z-index")
+      ) {
         element.removeAttribute(attribute.name);
       }
     });
@@ -176,4 +203,12 @@ function normalizeSvgElement(svg) {
   svg.style.maxWidth = "100%";
   svg.style.height = "auto";
   svg.style.display = "block";
+}
+
+function isSvgCodeTooLarge(code) {
+  return String(code || "").length > MAX_SVG_CODE_LENGTH;
+}
+
+function createSvgPreviewUrl(svg) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

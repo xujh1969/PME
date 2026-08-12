@@ -723,9 +723,24 @@
   width: 100%;
 }
 
+.ProseMirror .svg-diagram__viewport {
+  overflow: auto;
+  max-height: min(70vh, 900px);
+}
+
 .ProseMirror .svg-diagram svg {
   max-width: 100%;
   height: auto;
+  margin: 0 auto;
+}
+
+.ProseMirror .svg-diagram__image {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 900px);
+  width: 100%;
+  height: auto;
+  object-fit: contain;
   margin: 0 auto;
 }
 

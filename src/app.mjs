@@ -180,7 +180,7 @@ import {
   openTextInputModal,
   openWaitModal,
 } from "./ui/modals.mjs";
-import { initConfig, isAiEnabled } from "./core/config.mjs";
+import { initConfig, isAiAvailable } from "./core/config.mjs";
 import { openSettingsModal as openSettingsModalDialog } from "./ui/settings-modal.mjs";
 import { openAiModal } from "./ui/ai-modal.mjs";
 
@@ -3148,7 +3148,7 @@ function bindDocumentFileDropEvents() {
 }
 
 function openAiAssistant() {
-  if (!isAiEnabled()) {
+  if (!isAiAvailable()) {
     openMessageModal({
       title: "AI 助手未启用",
       message: "请先在「文件 → 配置 → AI 助手」中开启 AI 功能并完成模型配置。",
@@ -3912,13 +3912,14 @@ function findMermaidNodePosition(diagramElement) {
 }
 
 async function editMermaidNode(node, pos) {
+  const canUseAi = isAiAvailable();
   const result = await openTextEditorModal({
     title: "编辑 Mermaid 图表",
     value: node.attrs.code || "",
     rows: 18,
     monospace: true,
     scale: node.attrs.scale || 100,
-    onAiGenerate: (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }),
+    onAiGenerate: canUseAi ? (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }) : null,
   });
   if (result === null) {
     return;
@@ -4000,15 +4001,14 @@ function findSvgNodePosition(diagramElement) {
 }
 
 async function editSvgNode(node, pos) {
+  const canUseAi = isAiAvailable();
   const result = await openTextEditorModal({
     title: "编辑 SVG",
     value: node.attrs.code || "",
     rows: 18,
     monospace: true,
     scale: node.attrs.scale || 100,
-    onAiGenerate: (onChunk, onStart) => {
-      return openSvgAiModal({ onChunk, onStart });
-    },
+    onAiGenerate: canUseAi ? (onChunk, onStart) => openSvgAiModal({ onChunk, onStart }) : null,
   });
   if (result === null) {
     return;

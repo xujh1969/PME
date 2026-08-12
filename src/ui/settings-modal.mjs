@@ -8,6 +8,7 @@ import {
   setTheme,
   getAiConfig,
   setAiConfig,
+  isAiConfigured,
 } from "../core/config.mjs";
 import { testConnection } from "../core/ai-service.mjs";
 import { hideTableBubbleToolbar, showTableBubbleToolbar } from "./modals.mjs";
@@ -107,12 +108,13 @@ function renderGeneralTab(fonts, theme) {
 function renderAiTab(ai) {
   const cloud = ai.cloud || {};
   const ollama = ai.ollama || {};
+  const hasAiProviderConfig = isAiConfigured(ai);
   return `
     <div class="settings-tab-panel" data-tab-panel="ai">
       <div class="settings-section">
         <label class="settings-toggle">
           <span class="toggle-label">启用 AI 助手功能</span>
-          <input type="checkbox" data-ai-enabled ${ai.enabled ? "checked" : ""} />
+          <input type="checkbox" data-ai-enabled ${ai.enabled || !hasAiProviderConfig ? "checked" : ""} ${hasAiProviderConfig ? "" : "disabled"} />
           <span class="toggle-track">
             <span class="toggle-thumb"></span>
           </span>
@@ -261,23 +263,36 @@ export function openSettingsModal() {
       ollamaSection.classList.toggle("is-hidden", provider !== "ollama");
     };
 
-    const collectAiConfig = () => ({
-      enabled: aiEnabledInput.checked,
-      provider: aiProviderSelect.value,
-      cloud: {
-        apiKey: overlay.querySelector("[data-ai-api-key]").value.trim(),
-        endpoint: overlay.querySelector("[data-ai-endpoint]").value.trim(),
-        model: overlay.querySelector("[data-ai-model]").value.trim(),
-        timeout: Number(overlay.querySelector("[data-ai-timeout]").value) || 30,
-        maxContext: Number(overlay.querySelector("[data-ai-max-context]").value) || 4000,
-      },
-      ollama: {
-        endpoint: overlay.querySelector("[data-ai-ollama-endpoint]").value.trim(),
-        model: overlay.querySelector("[data-ai-ollama-model]").value.trim(),
-        timeout: Number(overlay.querySelector("[data-ai-ollama-timeout]").value) || 60,
-        maxContext: Number(overlay.querySelector("[data-ai-ollama-max-context]").value) || 4000,
-      },
-    });
+    const collectAiConfig = () => {
+      const draftAiConfig = {
+        provider: aiProviderSelect.value,
+        cloud: {
+          apiKey: overlay.querySelector("[data-ai-api-key]").value.trim(),
+          endpoint: overlay.querySelector("[data-ai-endpoint]").value.trim(),
+          model: overlay.querySelector("[data-ai-model]").value.trim(),
+          timeout: Number(overlay.querySelector("[data-ai-timeout]").value) || 30,
+          maxContext: Number(overlay.querySelector("[data-ai-max-context]").value) || 4000,
+        },
+        ollama: {
+          endpoint: overlay.querySelector("[data-ai-ollama-endpoint]").value.trim(),
+          model: overlay.querySelector("[data-ai-ollama-model]").value.trim(),
+          timeout: Number(overlay.querySelector("[data-ai-ollama-timeout]").value) || 60,
+          maxContext: Number(overlay.querySelector("[data-ai-ollama-max-context]").value) || 4000,
+        },
+      };
+      return {
+        enabled: isAiConfigured(draftAiConfig) ? aiEnabledInput.checked : true,
+        ...draftAiConfig,
+      };
+    };
+
+    const refreshAiEnabledInputState = () => {
+      const hasAiProviderConfig = isAiConfigured(collectAiConfig());
+      aiEnabledInput.disabled = !hasAiProviderConfig;
+      if (!hasAiProviderConfig) {
+        aiEnabledInput.checked = true;
+      }
+    };
 
     const apply = async () => {
       applyThemeChange();
@@ -306,6 +321,7 @@ export function openSettingsModal() {
       applyThemeChange();
       applyFonts();
       applyProviderToggle();
+      refreshAiEnabledInputState();
     };
 
     tabButtons.forEach(btn => {
@@ -315,7 +331,13 @@ export function openSettingsModal() {
     chineseSelect.addEventListener("change", applyFonts);
     englishSelect.addEventListener("change", applyFonts);
     codeSelect.addEventListener("change", applyFonts);
-    aiProviderSelect.addEventListener("change", applyProviderToggle);
+    aiProviderSelect.addEventListener("change", () => {
+      applyProviderToggle();
+      refreshAiEnabledInputState();
+    });
+    overlay.querySelectorAll("[data-ai-api-key], [data-ai-model], [data-ai-ollama-model]").forEach((input) => {
+      input.addEventListener("input", refreshAiEnabledInputState);
+    });
 
     testConnectionButton.addEventListener("click", async () => {
       testResultDiv.textContent = "";

@@ -22,6 +22,7 @@ const settingsModalSource = readFileSync(new URL("../src/ui/settings-modal.mjs",
 const paragraphActionsSource = readFileSync(new URL("../src/editor/paragraph-actions.mjs", import.meta.url), "utf8");
 const editorCommandRunnerSource = readFileSync(new URL("../src/editor/editor-command-runner.mjs", import.meta.url), "utf8");
 const workspaceSessionSource = readFileSync(new URL("../src/core/workspace-session.mjs", import.meta.url), "utf8");
+const svgNodeSource = readFileSync(new URL("../src/editor/svg-node.mjs", import.meta.url), "utf8");
 const textCursorSource = readFileSync(new URL("../src/cursors/text.svg", import.meta.url), "utf8");
 const handCursorSource = readFileSync(new URL("../src/cursors/hand.svg", import.meta.url), "utf8");
 
@@ -495,10 +496,28 @@ test("exposes SVG insertion and editing controls", () => {
   assert.equal(appSource.includes('menuItem("svg", "SVG")'), true);
   assert.equal(appSource.includes("handleSvgDoubleClick"), true);
   assert.equal(appSource.includes("openSvgAiModal"), true);
-  assert.equal(appSource.includes("return openSvgAiModal({ onChunk, onStart });"), true);
+  assert.equal(appSource.includes("onAiGenerate: canUseAi ? (onChunk, onStart) => openSvgAiModal({ onChunk, onStart }) : null,"), true);
   assert.equal(appSource.includes("scale: node.attrs.scale || 100"), true);
   assert.equal(styles.includes("var(--svg-scale-width, 100%)"), true);
   assert.equal(styles.includes(".svg-diagram"), true);
+});
+
+test("sandboxes SVG previews so bad or huge SVG code cannot disrupt the app shell", () => {
+  assert.equal(svgNodeSource.includes("const MAX_SVG_CODE_LENGTH"), true);
+  assert.equal(svgNodeSource.includes("if (isSvgCodeTooLarge(code))"), true);
+  assert.equal(svgNodeSource.includes("createSvgPreviewUrl(sanitized)"), true);
+  assert.equal(svgNodeSource.includes("img.className = \"svg-diagram__image\""), true);
+  assert.equal(svgNodeSource.includes("svg.querySelectorAll(\"script, foreignObject, iframe, object, embed, style, link\")"), true);
+  assert.equal(svgNodeSource.includes("name === \"style\""), true);
+  assert.equal(svgNodeSource.includes("value.includes(\"position:fixed\")"), true);
+  assert.equal(svgNodeSource.includes("element.innerHTML = sanitizeSvgCode(code);"), false);
+
+  const svgViewportRule = editorStyles.match(/\.ProseMirror \.svg-diagram__viewport\s*\{[^}]+\}/)?.[0] || "";
+  const svgImageRule = editorStyles.match(/\.ProseMirror \.svg-diagram__image\s*\{[^}]+\}/)?.[0] || "";
+  assert.equal(svgViewportRule.includes("overflow: auto;"), true);
+  assert.equal(svgViewportRule.includes("max-height: min(70vh, 900px);"), true);
+  assert.equal(svgImageRule.includes("max-width: 100%;"), true);
+  assert.equal(svgImageRule.includes("max-height: min(70vh, 900px);"), true);
 });
 
 test("keeps editor caret and Mermaid cursor visible on light backgrounds", () => {

@@ -8,6 +8,7 @@ const modalsSource = readFileSync(new URL("../src/ui/modals.mjs", import.meta.ur
 const appSource = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
 const aiModalSource = readFileSync(new URL("../src/ui/ai-modal.mjs", import.meta.url), "utf8");
 const configSource = readFileSync(new URL("../src/core/config.mjs", import.meta.url), "utf8");
+const settingsModalSource = readFileSync(new URL("../src/ui/settings-modal.mjs", import.meta.url), "utf8");
 
 test("falls back to parsing non-streaming cloud AI JSON responses", () => {
   assert.equal(aiServiceSource.includes("let rawText = \"\";"), true);
@@ -25,6 +26,25 @@ test("falls back to parsing non-streaming cloud AI JSON responses", () => {
   assert.equal(aiServiceSource.includes("includeReasoningContent"), false);
   assert.equal(aiServiceSource.includes("reasoning_content"), false);
   assert.equal(aiServiceSource.includes("if (buffer.trim())"), true);
+});
+
+test("AI entry points require a configured provider before rendering assistant controls", () => {
+  assert.equal(configSource.includes("export function isAiConfigured("), true);
+  assert.equal(configSource.includes("return Boolean(config.ai?.enabled) && isAiConfigured();"), true);
+
+  assert.equal(aiModalSource.includes("import { isAiAvailable, getAiConfig, getAiActions, saveAiActions }"), true);
+  assert.equal(aiModalSource.includes("if (!isAiAvailable())"), true);
+
+  assert.equal(appSource.includes("import { initConfig, isAiAvailable }"), true);
+  assert.equal(appSource.includes("if (!isAiAvailable())"), true);
+  assert.equal(appSource.includes("const canUseAi = isAiAvailable();"), true);
+  assert.equal(appSource.includes("onAiGenerate: canUseAi ? (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }) : null,"), true);
+  assert.equal(appSource.includes("onAiGenerate: canUseAi ? (onChunk, onStart) => openSvgAiModal({ onChunk, onStart }) : null,"), true);
+
+  assert.equal(settingsModalSource.includes("const hasAiProviderConfig = isAiConfigured(ai);"), true);
+  assert.equal(settingsModalSource.includes("data-ai-enabled ${ai.enabled || !hasAiProviderConfig ? \"checked\" : \"\"} ${hasAiProviderConfig ? \"\" : \"disabled\"}"), true);
+  assert.equal(settingsModalSource.includes("enabled: isAiConfigured(draftAiConfig) ? aiEnabledInput.checked : true,"), true);
+  assert.equal(settingsModalSource.includes("const refreshAiEnabledInputState = () =>"), true);
 });
 
 test("built-in AI actions return only final usable content", () => {
@@ -94,7 +114,7 @@ test("cancelling Mermaid AI preserves the existing editor content", () => {
   assert.equal(textEditorModalSource.includes("const originalValue = textarea.value;"), true);
   assert.equal(textEditorModalSource.includes("onStart?.("), false);
   assert.equal(
-    appSource.includes("onAiGenerate: (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }),"),
+    appSource.includes("onAiGenerate: canUseAi ? (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }) : null,"),
     true,
   );
 });
@@ -124,6 +144,6 @@ test("cancelling SVG AI preserves the existing editor content", () => {
 
   assert.equal(svgAiModalSource.includes("resolve(null);"), true);
   assert.equal(svgAiModalSource.includes('onStart?.("AI 正在生成 SVG 代码...")'), true);
-  assert.equal(svgEditorSource.includes("return openSvgAiModal({ onChunk, onStart });"), true);
+  assert.equal(svgEditorSource.includes("onAiGenerate: canUseAi ? (onChunk, onStart) => openSvgAiModal({ onChunk, onStart }) : null,"), true);
   assert.equal(modalsSource.includes('textarea.value = "AI 正在生成中...";'), false);
 });

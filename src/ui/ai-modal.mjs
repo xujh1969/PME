@@ -1,6 +1,6 @@
 ﻿﻿﻿﻿import { escapeHtml } from "../core/html-utils.mjs";
 import { generateText, buildPolishPrompt, buildTranslatePrompt, buildSummaryPrompt, buildContinuePrompt, buildTemplatePrompt, buildTablePrompt } from "../core/ai-service.mjs";
-import { isAiEnabled, getAiConfig, getAiActions, saveAiActions } from "../core/config.mjs";
+import { isAiAvailable, getAiConfig, getAiActions, saveAiActions } from "../core/config.mjs";
 import { parseMarkdown } from "../core/markdown.mjs";
 
 const TRANSLATE_LANGS = [
@@ -58,7 +58,7 @@ function buildDefaultActionPrompt(action, text, options) {
 
 export function openAiModal({ title = "AI 助手", selectedText = "", editor = null } = {}) {
   return new Promise((resolve) => {
-    if (!isAiEnabled()) {
+    if (!isAiAvailable()) {
       resolve({ action: "config" });
       return;
     }
