@@ -126,6 +126,7 @@ import {
   buildWorkspaceTree,
   createMarkdownFilePath,
   createWorkspaceSnapshot,
+  getDefaultMarkdownSaveFileName,
   getWorkspacePaths,
   removeWorkspacePath,
   replaceWorkspacePath,
@@ -468,7 +469,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.2</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.3</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -2539,7 +2540,8 @@ async function saveAsDocument() {
   }
 
   syncSelectedDocumentToState();
-  const savedPath = await saveTextExport(fileName(state.selectedPath), state.files[state.selectedPath]);
+  const defaultFileName = getDefaultMarkdownSaveFileName(state.files[state.selectedPath], fileName(state.selectedPath));
+  const savedPath = await saveTextExport(defaultFileName, state.files[state.selectedPath]);
   if (!savedPath) {
     return;
   }
@@ -2651,7 +2653,8 @@ async function saveDocument() {
   syncSelectedDocumentToState();
   const savedDirectly = await trySaveMarkdownPath(state.selectedPath, state.files[state.selectedPath]);
   if (!savedDirectly) {
-    const savedPath = await saveTextExport(fileName(state.selectedPath), state.files[state.selectedPath]);
+    const defaultFileName = getDefaultMarkdownSaveFileName(state.files[state.selectedPath], fileName(state.selectedPath));
+    const savedPath = await saveTextExport(defaultFileName, state.files[state.selectedPath]);
     if (!savedPath) {
       return;
     }

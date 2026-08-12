@@ -1,6 +1,6 @@
 {
   "name": "pme",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,9 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "release:build": "powershell -ExecutionPolicy Bypass -File ./scripts/release.ps1",
+    "release:upload": "powershell -ExecutionPolicy Bypass -File ./scripts/release.ps1 -SkipBuild"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.1",

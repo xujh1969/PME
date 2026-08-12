@@ -83,6 +83,16 @@ export function createMarkdownFilePath(fileName) {
   return trimmed.toLowerCase().endsWith(".md") ? trimmed : `${trimmed}.md`;
 }
 
+export function getDefaultMarkdownSaveFileName(markdown, fallbackFileName) {
+  const firstLine = String(markdown || "").split(/\r?\n/, 1)[0];
+  const match = firstLine.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
+  if (!match) {
+    return fallbackFileName;
+  }
+
+  return createMarkdownFilePath(match[1]) || fallbackFileName;
+}
+
 function normalizeProjectName(projectName) {
   const trimmed = projectName.trim();
   return trimmed || "Untitled Workspace";

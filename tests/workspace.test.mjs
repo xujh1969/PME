@@ -5,6 +5,7 @@ import {
   buildWorkspaceTree,
   createWorkspaceSnapshot,
   createMarkdownFilePath,
+  getDefaultMarkdownSaveFileName,
   getDefaultWorkspaceConfig,
   getWorkspacePaths,
   removeWorkspacePath,
@@ -77,6 +78,22 @@ test("rejects unsafe markdown file names", () => {
   assert.equal(createMarkdownFilePath("../Notes"), null);
   assert.equal(createMarkdownFilePath("folder/Notes"), null);
   assert.equal(createMarkdownFilePath("bad:name"), null);
+});
+
+test("uses the first markdown heading as the default save file name", () => {
+  assert.equal(
+    getDefaultMarkdownSaveFileName("### Minimax视频提示词生成规范与技巧\r\n\n正文", "Untitled.md"),
+    "Minimax视频提示词生成规范与技巧.md",
+  );
+  assert.equal(
+    getDefaultMarkdownSaveFileName("#   Project Notes   \n", "Untitled.md"),
+    "Project Notes.md",
+  );
+});
+
+test("falls back when the first line is not a safe markdown heading", () => {
+  assert.equal(getDefaultMarkdownSaveFileName("Minimax\n正文", "Untitled.md"), "Untitled.md");
+  assert.equal(getDefaultMarkdownSaveFileName("# bad:name\n正文", "Untitled.md"), "Untitled.md");
 });
 
 test("replaces a workspace path without duplicating entries", () => {
