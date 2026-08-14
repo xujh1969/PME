@@ -52,6 +52,7 @@ function initMermaidTheme() {
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "strict",
+    suppressErrors: true,
     theme: "base",
     themeVariables: getMermaidThemeVariables(),
   });
@@ -327,9 +328,11 @@ async function renderMermaidDiagram(element, code) {
   mermaidRenderId += 1;
 
   try {
+    cleanupMermaidErrorArtifacts(document, element);
     element.textContent = "";
     const themedCode = wrapMermaidCodeWithTheme(code);
     const { svg } = await mermaid.render(id, themedCode);
+    cleanupMermaidErrorArtifacts(document, element);
     
     element.innerHTML = svg;
     const renderedSvg = element.querySelector("svg");
@@ -349,6 +352,16 @@ async function renderMermaidDiagram(element, code) {
     </div>`;
     element.closest(".mermaid-diagram")?.classList.add("mermaid-diagram--error");
   }
+}
+
+function cleanupMermaidErrorArtifacts(rootDocument, element) {
+  if (!rootDocument?.querySelectorAll) return;
+  rootDocument.querySelectorAll("svg").forEach((svg) => {
+    if (element.contains(svg)) return;
+    if (svg.querySelector(".error-text, .error-icon")) {
+      svg.remove();
+    }
+  });
 }
 
 export async function renderMermaidStaticSvg(code) {

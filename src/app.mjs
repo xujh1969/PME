@@ -174,8 +174,10 @@ import {
   openImageSizeModal,
   openMessageModal,
   openMermaidAiModal,
+  repairExistingMermaidCode as repairMermaidCodeWithAi,
   openSaveChangesModal,
   openSvgAiModal,
+  repairExistingSvgCode as repairSvgCodeWithAi,
   openTableInsertModal,
   openTextEditorModal,
   openTextInputModal,
@@ -3923,6 +3925,7 @@ async function editMermaidNode(node, pos) {
     monospace: true,
     scale: node.attrs.scale || 100,
     onAiGenerate: canUseAi ? (onChunk, onStart) => openMermaidAiModal({ onChunk, onStart }) : null,
+    onAiRepair: canUseAi ? repairMermaidCodeWithAi : null,
   });
   if (result === null) {
     return;
@@ -4012,6 +4015,7 @@ async function editSvgNode(node, pos) {
     monospace: true,
     scale: node.attrs.scale || 100,
     onAiGenerate: canUseAi ? (onChunk, onStart) => openSvgAiModal({ onChunk, onStart }) : null,
+    onAiRepair: canUseAi ? repairSvgCodeWithAi : null,
   });
   if (result === null) {
     return;

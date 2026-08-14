@@ -130,7 +130,7 @@ export function openTextInputModal({ title, label, value = "", placeholder = "" 
   });
 }
 
-export function openTextEditorModal({ title, value, rows = 8, monospace = true, onAiGenerate, scale }) {
+export function openTextEditorModal({ title, value, rows = 8, monospace = true, onAiGenerate, onAiRepair, scale }) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "text-modal";
@@ -144,10 +144,13 @@ export function openTextEditorModal({ title, value, rows = 8, monospace = true, 
         </header>
         ${hasScale ? `<label class="text-modal__field text-modal__field--inline"><span>显示比例</span><select data-text-editor-scale>${buildTextEditorScaleOptions(scale)}</select></label>` : ""}
         <textarea class="${monospace ? "is-monospace" : ""}" rows="${rows}" spellcheck="false"></textarea>
-        <footer class="text-modal__footer"><span>按 Ctrl+Enter 确定</span><button data-modal-action="cancel">取消</button><button class="primary" data-modal-action="apply">确定</button></footer>
+        <div class="text-modal__status" data-text-editor-status></div>
+        <footer class="text-modal__footer"><span>按 Ctrl+Enter 确定</span>${onAiRepair ? `<button type="button" class="text-modal__repair-button" data-modal-action="repair-current-ai" disabled>AI修复</button>` : ""}<button data-modal-action="cancel">取消</button><button class="primary" data-modal-action="apply">确定</button></footer>
       </div>`;
     const textarea = overlay.querySelector("textarea");
+    const status = overlay.querySelector("[data-text-editor-status]");
     const scaleSelect = overlay.querySelector("[data-text-editor-scale]");
+    const repairCurrentButton = overlay.querySelector("[data-modal-action='repair-current-ai']");
     if (scaleSelect) {
       scaleSelect.value = String(normalizeModalScale(scale));
     }
@@ -158,40 +161,69 @@ export function openTextEditorModal({ title, value, rows = 8, monospace = true, 
       
       if (action === "cancel") close(null);
       if (action === "apply") close(getTextEditorResult(textarea, scaleSelect));
+      if (action === "repair-current-ai" && onAiRepair && textarea.value.trim()) {
+        runAiGeneration((onChunk, onStart) => onAiRepair(textarea.value, onChunk, onStart, {
+          risk: getTextEditorStatusText(status),
+        }));
+      }
       if (action === "ai" && onAiGenerate) {
+        runAiGeneration(onAiGenerate);
+      }
+    });
+
+    function runAiGeneration(generate) {
         const originalValue = textarea.value;
         let generationStarted = false;
         let hasReceivedAiChunk = false;
-        Promise.resolve(onAiGenerate((chunk) => {
+        renderTextEditorStatus(status);
+        Promise.resolve(generate((chunk) => {
           if (!hasReceivedAiChunk) {
             textarea.value = chunk;
             hasReceivedAiChunk = true;
           } else {
             textarea.value += chunk;
           }
+          updateTextEditorRepairButton(textarea, repairCurrentButton);
           textarea.focus();
           textarea.setSelectionRange(textarea.value.length, textarea.value.length);
         }, (message) => {
           generationStarted = true;
           textarea.value = message;
+          updateTextEditorRepairButton(textarea, repairCurrentButton);
           textarea.focus();
           textarea.setSelectionRange(textarea.value.length, textarea.value.length);
         })).then((result) => {
           if (typeof result === "string") {
             textarea.value = result;
+            updateTextEditorRepairButton(textarea, repairCurrentButton);
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+            renderTextEditorStatus(status);
+          } else if (result?.error) {
+            textarea.value = originalValue;
+            updateTextEditorRepairButton(textarea, repairCurrentButton);
+            renderTextEditorStatus(status, result);
+            textarea.focus();
+          } else if (result?.warning) {
+            textarea.value = result.source || "";
+            updateTextEditorRepairButton(textarea, repairCurrentButton);
+            renderTextEditorStatus(status, result);
             textarea.focus();
             textarea.setSelectionRange(textarea.value.length, textarea.value.length);
           } else if (result === null && generationStarted) {
             textarea.value = originalValue;
+            updateTextEditorRepairButton(textarea, repairCurrentButton);
           }
         }).catch((error) => {
           console.error("AI generation failed:", error);
           if (generationStarted) {
             textarea.value = originalValue;
+            updateTextEditorRepairButton(textarea, repairCurrentButton);
           }
         });
-      }
-    });
+    }
+
+    textarea.addEventListener("input", () => updateTextEditorRepairButton(textarea, repairCurrentButton));
     overlay.addEventListener("keydown", (event) => {
       if (event.key === "Escape") { event.preventDefault(); close(null); }
       if (event.key === "Enter" && event.ctrlKey) { event.preventDefault(); close(getTextEditorResult(textarea, scaleSelect)); }
@@ -199,9 +231,31 @@ export function openTextEditorModal({ title, value, rows = 8, monospace = true, 
     hideTableBubbleToolbar();
     document.body.appendChild(overlay);
     textarea.value = value;
+    updateTextEditorRepairButton(textarea, repairCurrentButton);
     textarea.focus();
     textarea.setSelectionRange(0, textarea.value.length);
   });
+}
+
+function updateTextEditorRepairButton(textarea, button) {
+  if (!button) return;
+  button.disabled = !textarea.value.trim();
+}
+
+function renderTextEditorStatus(status, result) {
+  if (!status) return;
+  if (!result?.error && !result?.warning && !result?.statusItems?.length) {
+    status.innerHTML = "";
+    return;
+  }
+  const items = Array.isArray(result.statusItems) && result.statusItems.length
+    ? result.statusItems
+    : [result.warning || result.error];
+  status.innerHTML = `<ol>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>`;
+}
+
+function getTextEditorStatusText(status) {
+  return status?.textContent?.trim() || "";
 }
 
 function getTextEditorResult(textarea, scaleSelect) {
@@ -352,13 +406,112 @@ export function openMermaidAiModal({ onChunk, onStart }) {
           c4: { name: "C4架构图", syntax: "C4Model" },
           kanban: { name: "看板图", syntax: "kanban" },
           timeline: { name: "时间线图", syntax: "timeline" },
-          architecture: { name: "架构图", syntax: "architecture" },
+          architecture: { name: "架构图", syntax: "architecture-beta" },
           xy: { name: "XY数据图表", syntax: "xyChart" },
           network: { name: "力导向网络图", syntax: "networkGraph" },
         };
 
         const diagramInfo = diagramTypeMap[selectedType];
-        const prompt = `你是一个专业的Mermaid图表生成助手。请根据以下描述生成标准的Mermaid${diagramInfo.name}代码。
+        resolve(await generateValidatedMermaid({ description, diagramInfo, onChunk, onStart }));
+      } catch (error) {
+        console.error("AI生成失败:", error);
+        resolve({ error: error?.message || "AI 生成 Mermaid 失败。" });
+      }
+    }
+
+    hideTableBubbleToolbar();
+    document.body.appendChild(overlay);
+    input.focus();
+  });
+}
+
+async function generateValidatedMermaid({ description, diagramInfo, onChunk, onStart }) {
+  const firstText = await requestMermaidText(buildMermaidAiPrompt(description, diagramInfo), onChunk);
+  const firstResult = await prepareMermaidAiResult(firstText, diagramInfo.syntax);
+  if (typeof firstResult === "string") {
+    return firstResult;
+  }
+
+  return {
+    warning: firstResult.error,
+    source: firstText,
+    statusItems: [
+      "已生成 Mermaid 代码。",
+      `检测风险：${firstResult.error}`,
+      "可点击确定保留代码；如需修复，请使用底部 AI修复。",
+    ],
+    action: { label: "AI修复" },
+    repair: async (repairChunk, repairStart) => {
+      repairStart?.("AI 正在修复 Mermaid 代码...");
+      const repairText = await requestMermaidText(buildMermaidRepairPrompt({
+        description,
+        diagramInfo,
+        source: extractMermaidFromAiText(firstText),
+        error: firstResult.error,
+      }), repairChunk);
+      const repairResult = await prepareMermaidAiResult(repairText, diagramInfo.syntax);
+      if (typeof repairResult === "string") {
+        return repairResult;
+      }
+      return {
+        warning: repairResult.error,
+        source: repairText,
+        statusItems: [
+          "已尝试修复 Mermaid 代码。",
+          `检测风险仍存在：${repairResult.error}`,
+          "可点击确定保留代码，编辑界面会显示渲染错误提示。",
+        ],
+      };
+    },
+  };
+}
+
+export async function repairExistingMermaidCode(source, onChunk, onStart, context = {}) {
+  const code = extractMermaidFromAiText(source);
+  if (!code) {
+    return { error: "没有可修复的 Mermaid 代码。" };
+  }
+  const currentSyntax = code.split(/\r?\n/).find((line) => line.trim() && !line.trim().startsWith("%%"))?.trim().split(/\s+/)[0] || "Mermaid";
+  const repairReason = context?.risk || "当前的 Mermaid 代码无法显示出来，请帮忙修改并返回更正后的代码。";
+  onStart?.("AI 正在修复 Mermaid 代码...");
+  const repairText = await requestMermaidText(buildMermaidRepairPrompt({
+    description: "用户手写或已插入的 Mermaid 代码",
+    diagramInfo: { name: "当前图表", syntax: currentSyntax },
+    source: code,
+    error: repairReason,
+    requireFirstLine: true,
+  }), onChunk);
+  const repairResult = await prepareMermaidAiResult(repairText, currentSyntax);
+  if (typeof repairResult === "string") {
+    return repairResult;
+  }
+  return {
+    warning: repairResult.error,
+    source: repairText,
+    statusItems: [
+      "已尝试修复 Mermaid 代码。",
+      `检测风险仍存在：${repairResult.error}`,
+      "可点击确定保留代码，编辑界面会显示渲染错误提示。",
+    ],
+  };
+}
+
+async function requestMermaidText(prompt, onChunk) {
+  let streamedText = "";
+  const text = await generateText(prompt, (chunk) => {
+    streamedText += chunk;
+    onChunk?.(chunk);
+  }, {
+    systemPrompt: "You are a Mermaid code generator. Return only raw Mermaid source. Never include Markdown fences, JSON, explanations, or text before or after the diagram source.",
+    maxTokens: 40960,
+    temperature: 0,
+    timeoutSeconds: 180,
+  });
+  return text || streamedText;
+}
+
+function buildMermaidAiPrompt(description, diagramInfo) {
+  return `你是一个专业的Mermaid图表生成助手。请根据以下描述生成标准的Mermaid${diagramInfo.name}代码。
 
 描述：${description}
 
@@ -368,37 +521,35 @@ export function openMermaidAiModal({ onChunk, onStart }) {
 3. 使用清晰的节点命名和连线
 4. 添加适当的注释说明关键步骤
 5. 确保代码可以直接复制粘贴到Mermaid编辑器中运行
-6. 主动使用少量有语义的颜色区分阶段、角色、状态、分类或重点；对于支持节点样式的图表，优先使用classDef/class或style复用配色，其他图表只使用对应语法支持的合法配色方式
-7. 避免只使用灰白色，也不要给每个节点随机配色；保持整体配色协调，并保证文字与背景有足够对比度
+6. 节点ID必须只使用英文字母、数字和下划线，例如 stage_1，不要把中文、空格、标点写进ID
+7. 流程图节点的标签文本必须写成 id["中文标签"]，不要在 [] 标签内部再写 []；需要括号时用中文全角括号或普通文字
+8. 连线只使用当前图表类型支持的标准箭头，避免混用全角箭头、数学符号或非Mermaid操作符
+
+Return only raw Mermaid source. Do not output JSON. Do not include Markdown fences.
 
 示例格式：
 ${diagramInfo.syntax}
   %% 注释说明
-  节点定义和连线`;
+  stage_1["中文标签"] --> stage_2["下一步"]`;
+}
 
-        let streamedText = "";
-        const text = await generateText(prompt, (chunk) => {
-          streamedText += chunk;
-          onChunk?.(chunk);
-        }, {
-          systemPrompt: "You are a Mermaid code generator. Return only valid raw Mermaid source. Never include Markdown fences, explanations, or text before or after the diagram source.",
-          maxTokens: 40960,
-          temperature: 0,
-          timeoutSeconds: 180,
-        });
-        const finalText = text || streamedText;
-        const mermaid = extractMermaidFromAiText(finalText);
-        resolve(mermaid || finalText);
-      } catch (error) {
-        console.error("AI生成失败:", error);
-        resolve(null);
-      }
-    }
+function buildMermaidRepairPrompt({ description, diagramInfo, source, error, requireFirstLine = true }) {
+  return `下面的Mermaid代码未通过解析。请只修复语法，保留原意、层级和节点关系。
 
-    hideTableBubbleToolbar();
-    document.body.appendChild(overlay);
-    input.focus();
-  });
+图表类型：${diagramInfo.name}
+${requireFirstLine ? `必须使用语法：${diagramInfo.syntax}` : `优先保留或自动识别现有图表语法；当前第一行近似为：${diagramInfo.syntax}`}
+原始描述：${description}
+解析错误：${error || "Mermaid解析失败"}
+
+错误代码：
+${source || "(空)"}
+
+修复要求：
+1. 只输出修复后的Mermaid源码，不要解释，不要Markdown代码块
+2. ${requireFirstLine ? `第一行必须以${diagramInfo.syntax}开头` : "第一行必须是合法 Mermaid 图表类型声明"}
+3. 节点ID必须只使用英文字母、数字和下划线
+4. 标签文本必须写成 id["中文标签"]，不要在 [] 标签内部再写 []
+5. 不要使用Mermaid不支持的箭头、全角符号或HTML标签`;
 }
 
 export function openSvgAiModal({ onChunk, onStart }) {
@@ -438,33 +589,10 @@ export function openSvgAiModal({ onChunk, onStart }) {
       close();
 
       try {
-        const prompt = `你是专业SVG图表生成助手。根据以下描述生成完整、可直接渲染的SVG源码。
-
-描述：${description}
-
-要求：
-1. 只输出一个完整<svg>...</svg>，不要输出Markdown代码块或解释文字。
-2. SVG必须包含viewBox，宽度使用width="100%"，高度用viewBox比例自适应。
-3. 使用内联style或SVG属性表达颜色、字号、线条。
-4. 不要使用script、foreignObject、外链图片、事件属性。
-5. 中文文字直接写入text元素。`;
-
-        let streamedText = "";
-        const text = await generateText(buildSvgAiPrompt(description), (chunk) => {
-          streamedText += chunk;
-          onChunk?.(chunk);
-        }, {
-          systemPrompt: "You are a code generator. Always return only valid SVG code. Never include explanations, markdown fences, or natural language. If you cannot generate SVG, return nothing.",
-          maxTokens: 40960,
-          temperature: 0,
-          timeoutSeconds: 180,
-        });
-        const finalText = text || streamedText;
-        const svg = extractSvgFromAiText(finalText);
-        resolve(svg || finalText || formatSvgAiDiagnostic(finalText));
+        resolve(await generateValidatedSvg({ description, onChunk, onStart }));
       } catch (error) {
         console.error("AI SVG generation failed:", error);
-        resolve(formatSvgAiError(error));
+        resolve({ error: error?.message || "AI 生成 SVG 失败。" });
       }
     }
 
@@ -474,44 +602,214 @@ export function openSvgAiModal({ onChunk, onStart }) {
   });
 }
 
+async function generateValidatedSvg({ description, onChunk, onStart }) {
+  const firstText = await requestSvgText(buildSvgAiPrompt(description), onChunk);
+  const firstResult = prepareSvgAiResult(firstText);
+  if (typeof firstResult === "string") {
+    return firstResult;
+  }
+
+  return {
+    warning: firstResult.error,
+    source: firstText,
+    statusItems: [
+      "已生成 SVG 代码。",
+      `检测风险：${firstResult.error}`,
+      "可点击确定保留代码；如需修复，请使用底部 AI修复。",
+    ],
+    action: { label: "AI修复" },
+    repair: async (repairChunk, repairStart) => {
+      repairStart?.("AI 正在修复 SVG 代码...");
+      const repairText = await requestSvgText(buildSvgRepairPrompt({
+        description,
+        source: extractSvgFromAiText(firstText) || firstText,
+        error: firstResult.error,
+      }), repairChunk);
+      const repairResult = prepareSvgAiResult(repairText);
+      if (typeof repairResult === "string") {
+        return repairResult;
+      }
+      return {
+        warning: repairResult.error,
+        source: repairText,
+        statusItems: [
+          "已尝试修复 SVG 代码。",
+          `检测风险仍存在：${repairResult.error}`,
+          "可点击确定保留代码，编辑界面会显示渲染错误提示。",
+        ],
+      };
+    },
+  };
+}
+
+export async function repairExistingSvgCode(source, onChunk, onStart, context = {}) {
+  const code = extractSvgFromAiText(source) || String(source || "").trim();
+  if (!code) {
+    return { error: "没有可修复的 SVG 代码。" };
+  }
+  const repairReason = context?.risk || "当前的 SVG 代码无法显示出来，请帮忙修改并返回更正后的代码。";
+  onStart?.("AI 正在修复 SVG 代码...");
+  const repairText = await requestSvgText(buildSvgRepairPrompt({
+    description: "用户手写或已插入的 SVG 代码",
+    source: code,
+    error: repairReason,
+  }), onChunk);
+  const repairResult = prepareSvgAiResult(repairText);
+  if (typeof repairResult === "string") {
+    return repairResult;
+  }
+  return {
+    warning: repairResult.error,
+    source: repairText,
+    statusItems: [
+      "已尝试修复 SVG 代码。",
+      `检测风险仍存在：${repairResult.error}`,
+      "可点击确定保留代码，编辑界面会显示渲染错误提示。",
+    ],
+  };
+}
+
+async function requestSvgText(prompt, onChunk) {
+  let streamedText = "";
+  const text = await generateText(prompt, (chunk) => {
+    streamedText += chunk;
+    onChunk?.(chunk);
+  }, {
+    systemPrompt: "You are a code generator. Always return only valid SVG code. Never include explanations, markdown fences, or natural language. If you cannot generate SVG, return nothing.",
+    maxTokens: 40960,
+    temperature: 0,
+    timeoutSeconds: 180,
+  });
+  return text || streamedText;
+}
+
 export function extractMermaidFromAiText(text) {
-  const value = String(text || "").trim();
-  const fenced = value.match(/```(?:mermaid)?\s*([\s\S]*?)```/i)?.[1];
-  if (fenced !== undefined) {
-    return fenced.trim();
+  let value = String(text || "").trim();
+  for (let i = 0; i < 3; i += 1) {
+    const fenced = value.match(/^(`{3,})(?:mermaid)?\s*\n?([\s\S]*?)\n?\1\s*$/i)?.[2];
+    if (fenced === undefined) {
+      break;
+    }
+    value = fenced.trim();
   }
   return value
-    .replace(/^```(?:mermaid)?\s*/i, "")
-    .replace(/\s*```\s*$/i, "")
+    .replace(/^`{3,}(?:mermaid)?\s*/i, "")
+    .replace(/\s*`{3,}\s*$/i, "")
     .trim();
 }
 
-function extractSvgFromAiText(text) {
+export async function prepareMermaidAiResult(text, expectedSyntax) {
+  const mermaid = extractMermaidFromAiText(text);
+  if (!mermaid) {
+    return { error: "AI 没有返回 Mermaid 源码。" };
+  }
+  const validation = await validateMermaidSource(mermaid, expectedSyntax);
+  return validation.error ? validation : mermaid;
+}
+
+async function validateMermaidSource(source, expectedSyntax) {
+  const code = String(source || "").trim();
+  if (!code) {
+    return { error: "AI 没有返回 Mermaid 源码。" };
+  }
+  if (expectedSyntax && !doesMermaidCodeMatchSyntax(code, expectedSyntax)) {
+    return { error: `Mermaid 代码应以 ${expectedSyntax} 开头。` };
+  }
+  try {
+    const mermaidModule = await import("mermaid");
+    const mermaidApi = mermaidModule.default || mermaidModule;
+    await mermaidApi.parse(code);
+  } catch (error) {
+    return { error: summarizeMermaidParseError(error) };
+  }
+  return {};
+}
+
+function doesMermaidCodeMatchSyntax(code, expectedSyntax) {
+  const normalizedCode = String(code || "").trim().toLowerCase();
+  const normalizedSyntax = String(expectedSyntax || "").trim().toLowerCase();
+  if (!normalizedSyntax || normalizedCode.startsWith(normalizedSyntax)) {
+    return true;
+  }
+  if (normalizedSyntax === "flowchart" && /^graph\b/.test(normalizedCode)) {
+    return true;
+  }
+  return false;
+}
+
+function summarizeMermaidParseError(error) {
+  const message = String(error?.message || error || "");
+  const line = message.match(/line\s+(\d+)/i)?.[1];
+  const location = line ? `第 ${line} 行附近` : "生成内容中";
+  return `Mermaid 解析失败，请检查${location}的语法。常见原因是节点标签里的 []、中文标点或箭头未按 Mermaid 规则书写。`;
+}
+
+export function prepareSvgAiResult(text) {
+  const svg = extractSvgFromAiText(text);
+  if (!svg) {
+    return { error: "AI 没有返回完整的 <svg>...</svg> 源码。" };
+  }
+  const validation = validateSvgSource(svg);
+  return validation.error ? validation : svg;
+}
+
+export function extractSvgFromAiText(text) {
   const value = String(text || "").trim();
   const fenced = value.match(/```(?:svg|xml)?\s*([\s\S]*?)```/i)?.[1]?.trim();
   const source = fenced || value;
   return source.match(/<svg\b[\s\S]*<\/svg>/i)?.[0]?.trim() || "";
 }
 
+function validateSvgSource(source) {
+  const svg = String(source || "").trim();
+  if (!/^<svg\b[\s\S]*<\/svg>$/i.test(svg)) {
+    return { error: "AI 没有返回完整的 <svg>...</svg> 源码。" };
+  }
+  if (/<\s*(script|foreignObject|iframe|object|embed|link)\b/i.test(svg)) {
+    return { error: "SVG 包含不支持或不安全的标签。" };
+  }
+  if (/\s+on[a-z]+\s*=/i.test(svg) || /\b(?:href|src)\s*=\s*["']?\s*(?:javascript:|https?:|\/\/)/i.test(svg)) {
+    return { error: "SVG 包含不支持或不安全的属性。" };
+  }
+  if (!/\sviewBox\s*=/i.test(svg)) {
+    return { error: "SVG 缺少 viewBox，无法稳定缩放预览。" };
+  }
+  return {};
+}
+
 function buildSvgAiPrompt(description) {
   return `Generate SVG code for "${description}".
 
+请根据描述生成可直接渲染的 SVG 源码。
+
+要求：
+1. 根元素必须是一个完整的 <svg>...</svg>
+2. 必须包含 viewBox，并使用 width="100%"，不要依赖固定像素宽度
+3. 只输出 raw SVG source，不要 Markdown 代码块，不要解释文字
+4. 不要使用 script、foreignObject、iframe、object、embed、link
+5. 不要使用 onload、onclick 等事件属性
+6. 不要使用外链图片、外链字体、javascript:、http:、https: 或 // 资源
+7. 中文文字直接写入 <text> 元素，必要时使用 <tspan> 换行
+
 Return only raw SVG source starting with <svg and ending with </svg>. Do NOT wrap in Markdown fences. Do NOT include any text before or after. The SVG must include viewBox and width="100%". Do not use script, foreignObject, external images, or event attributes.`;
 }
-function formatSvgAiDiagnostic(text) {
-  return [
-    "<!-- SVG AI 没有提取到完整 <svg>...</svg>，以下是 AI 原始返回，方便排查：",
-    String(text ?? "") || "(空返回)",
-    "-->",
-  ].join("\n");
-}
 
-function formatSvgAiError(error) {
-  return [
-    "<!-- SVG AI 调用失败，以下是错误信息：",
-    error?.stack || error?.message || String(error),
-    "-->",
-  ].join("\n");
+function buildSvgRepairPrompt({ description, source, error }) {
+  return `下面的 SVG 没有通过前端渲染校验。请只修复 SVG 源码，保留原始设计意图。
+
+原始描述：${description}
+校验错误：${error || "SVG校验失败"}
+
+错误代码：
+${source || "(空)"}
+
+修复要求：
+1. 只输出一个完整的 <svg>...</svg>，不要解释，不要 Markdown 代码块
+2. 根元素必须包含 viewBox 和 width="100%"
+3. 不要使用 script、foreignObject、iframe、object、embed、link
+4. 不要使用 onload、onclick 等事件属性
+5. 不要使用外链图片、外链字体、javascript:、http:、https: 或 // 资源
+6. 用 SVG 原生元素重写不兼容内容`;
 }
 
 export function openMessageModal({ title, message, confirmLabel = "确定" }) {

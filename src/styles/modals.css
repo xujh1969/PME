@@ -95,6 +95,28 @@
   font-size: 0.9rem;
 }
 
+.text-modal__status {
+  max-height: 72px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-xs);
+  padding: 0 var(--space-lg) var(--space-sm);
+  color: var(--color-error);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.text-modal__status:empty {
+  display: none;
+}
+
+.text-modal__status ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
 .text-modal__field {
   display: flex;
   gap: 10px;
@@ -142,6 +164,10 @@
   flex: 0 0 auto;
   padding: 10px 20px;
   border-radius: var(--radius-pill);
+}
+
+.text-modal__repair-button {
+  margin-right: var(--space-md);
 }
 
 .message-modal {

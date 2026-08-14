@@ -100,3 +100,11 @@ test("renders sequence numbers as explicit circles instead of zero-length marker
   assert.equal(mermaidSource.includes('line.removeAttribute("marker-start")'), true);
   assert.equal(mermaidSource.includes("materializeMermaidSequenceNumbers(svg, variables);"), true);
 });
+
+test("cleans Mermaid default error SVGs that leak into the page", () => {
+  assert.equal(mermaidSource.includes("suppressErrors: true"), true);
+  assert.equal(mermaidSource.includes("cleanupMermaidErrorArtifacts(document, element);"), true);
+  assert.equal(mermaidSource.includes('svg.querySelector(".error-text, .error-icon")'), true);
+  assert.equal(mermaidSource.includes("if (element.contains(svg))"), true);
+  assert.equal(mermaidSource.includes("svg.remove();"), true);
+});
