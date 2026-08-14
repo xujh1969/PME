@@ -21,14 +21,50 @@ test("fits only oversized printable table columns without mutating fitting width
   assert.deepEqual(oversized.columns.map((column) => column.style.width), ["25%", "50%", "25%"]);
 });
 
-test("ignores printable tables without complete positive pixel widths", () => {
+test("normalizes incomplete printable table widths before fitting", () => {
   const automatic = createTableWithColumnWidths(["", ""]);
   const invalid = createTableWithColumnWidths([200, 0, 200]);
 
   fitPrintableTableWidths(createTableRoot([automatic, invalid]), 300);
 
   assert.deepEqual(automatic.columns.map((column) => column.style.width), ["", ""]);
-  assert.deepEqual(invalid.columns.map((column) => column.style.width), ["200px", "0px", "200px"]);
+  assert.deepEqual(invalid.columns.map((column) => column.style.width), ["33.3333%", "33.3333%", "33.3333%"]);
+});
+
+test("keeps partially resized printable table columns visible", () => {
+  const partial = createTableWithColumnWidths([177, 192, 0]);
+
+  fitPrintableTableWidths(createTableRoot([partial]), 600);
+
+  assert.deepEqual(partial.columns.map((column) => column.style.width), ["177px", "192px", ""]);
+});
+
+test("reserves readable width for automatic columns in oversized printable tables", () => {
+  const wide = createTableWithColumnWidths([237, 337, 0]);
+  wide.style.width = "760px";
+
+  fitPrintableTableWidths(createTableRoot([wide]), 600);
+
+  assert.deepEqual(wide.columns.map((column) => column.style.width), ["31.1842%", "44.3421%", "24.4737%"]);
+});
+
+test("uses measured source table widths for detached printable clones", () => {
+  const wide = createTableWithColumnWidths([237, 337, 0]);
+
+  fitPrintableTableWidths(createTableRoot([wide]), 600, [760]);
+
+  assert.deepEqual(wide.columns.map((column) => column.style.width), ["31.1842%", "44.3421%", "24.4737%"]);
+});
+
+test("removes resized table inline widths from printable tables", () => {
+  const table = createTableWithColumnWidths([177, 192, 0]);
+  table.style.width = "760px";
+  table.style.minWidth = "760px";
+
+  fitPrintableTableWidths(createTableRoot([table]), 600);
+
+  assert.equal(table.style.width, "");
+  assert.equal(table.style.minWidth, "");
 });
 
 const appSource = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
@@ -335,6 +371,7 @@ function createTableWithColumnWidths(widths) {
   }));
   return {
     columns,
+    style: {},
     querySelectorAll(selector) {
       return selector === "colgroup col" ? columns : [];
     },

@@ -99,6 +99,7 @@ export async function getPrintableDocumentHtml(doc, { inlineImages = true } = {}
     return "";
   }
 
+  const sourceTableWidths = getPrintableSourceTableWidths(documentElement);
   const clone = documentElement.cloneNode(true);
   clone.querySelectorAll(".mermaid-diagram__controls").forEach((element) => element.remove());
   clone.querySelectorAll(".video-node__controls").forEach((element) => element.remove());
@@ -117,35 +118,94 @@ export async function getPrintableDocumentHtml(doc, { inlineImages = true } = {}
     renderTableOfContentsForPrint(clone, doc);
   }
   if (inlineImages) {
-    fitPrintableTableWidths(clone, 600);
+    fitPrintableTableWidths(clone, 600, sourceTableWidths);
   }
   markPrintableImagesForPagination(clone);
   return clone.innerHTML;
 }
 
-export function fitPrintableTableWidths(root, availableWidth) {
+export function fitPrintableTableWidths(root, availableWidth, sourceTableWidths = []) {
   if (!Number.isFinite(availableWidth) || availableWidth <= 0) return;
 
-  root.querySelectorAll("table").forEach((table) => {
+  root.querySelectorAll("table").forEach((table, tableIndex) => {
     const columns = [...table.querySelectorAll("colgroup col")];
     if (!columns.length) return;
 
-    const widths = columns.map((column) => parsePixelWidth(column.style.width));
-    if (widths.some((width) => width === null)) return;
+    const sourceTableWidth = getPrintableTableSourceWidth(table, sourceTableWidths[tableIndex]);
+    table.style.width = "";
+    table.style.minWidth = "";
 
-    const totalWidth = widths.reduce((sum, width) => sum + width, 0);
-    if (totalWidth <= availableWidth) return;
+    const widths = columns.map((column) => parsePixelWidth(column.style.width));
+    const hasPositiveWidth = widths.some((width) => width !== null);
+    if (!hasPositiveWidth) return;
 
     columns.forEach((column, index) => {
-      column.style.width = `${formatPercentage((widths[index] / totalWidth) * 100)}%`;
+      if (widths[index] === null) {
+        column.style.width = "";
+      }
+    });
+
+    const percentages = getPrintableColumnPercentages(widths, availableWidth, sourceTableWidth);
+    if (!percentages) return;
+
+    columns.forEach((column, index) => {
+      column.style.width = `${formatPercentage(percentages[index])}%`;
     });
   });
+}
+
+function getPrintableColumnPercentages(widths, availableWidth, sourceTableWidth) {
+  const autoColumnCount = widths.filter((width) => width === null).length;
+  const positiveTotal = widths.reduce((sum, width) => sum + (width ?? 0), 0);
+  if (autoColumnCount === 0) {
+    return positiveTotal > availableWidth
+      ? widths.map((width) => width / positiveTotal * 100)
+      : null;
+  }
+
+  if (sourceTableWidth > positiveTotal) {
+    const usedPercentage = positiveTotal / sourceTableWidth * 100;
+    const autoPercentage = Math.max(0, 100 - usedPercentage) / autoColumnCount;
+    return widths.map((width) => width === null ? autoPercentage : width / sourceTableWidth * 100);
+  }
+
+  const autoColumnWidth = Math.min(120, availableWidth / widths.length);
+  const reservedAutoWidth = autoColumnWidth * autoColumnCount;
+  if (positiveTotal + reservedAutoWidth <= availableWidth) {
+    return null;
+  }
+
+  const availablePositiveWidth = Math.max(0, availableWidth - reservedAutoWidth);
+  const positiveScale = positiveTotal > 0 ? availablePositiveWidth / positiveTotal : 0;
+  const fittedWidths = widths.map((width) => width === null ? autoColumnWidth : width * positiveScale);
+  const fittedTotal = fittedWidths.reduce((sum, width) => sum + width, 0);
+  return fittedWidths.map((width) => width / fittedTotal * 100);
 }
 
 function parsePixelWidth(value) {
   const match = String(value).trim().match(/^(\d+(?:\.\d+)?)px$/i);
   const width = match ? Number(match[1]) : 0;
   return Number.isFinite(width) && width > 0 ? width : null;
+}
+
+function getPrintableSourceTableWidths(root) {
+  return [...root.querySelectorAll("table")].map((table) => getPrintableTableSourceWidth(table));
+}
+
+function getPrintableTableSourceWidth(table, measuredWidth = 0) {
+  return getPositiveNumber(measuredWidth)
+    || parsePixelWidth(table.style.width)
+    || getNumericElementWidth(table)
+    || 0;
+}
+
+function getNumericElementWidth(element) {
+  const width = element.offsetWidth || 0;
+  return getPositiveNumber(width);
+}
+
+function getPositiveNumber(value) {
+  return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 function formatPercentage(value) {
