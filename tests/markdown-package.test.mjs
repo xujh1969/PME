@@ -28,6 +28,47 @@ test("builds a markdown zip package with assets and rewritten image paths", asyn
   assert.deepEqual(result.missing, []);
 });
 
+test("downloads remote images into assets and rewrites markdown references", async () => {
+  const doc = {
+    type: "doc",
+    content: [{ type: "image", attrs: { src: "https://example.com/photo.jpg", alt: "Remote" } }],
+  };
+
+  const result = await buildMarkdownPackage({
+    doc,
+    imageNodes: [doc.content[0]],
+    markdownName: "note.md",
+    loadImageResource: async (source) => new Blob([`bytes:${source}`], { type: "image/jpeg" }),
+  });
+
+  const entries = unzipSync(new Uint8Array(await result.blob.arrayBuffer()));
+  assert.deepEqual(Object.keys(entries).sort(), ["assets/001-photo.jpg", "note.md"]);
+  assert.equal(strFromU8(entries["note.md"]).includes("![Remote](assets/001-photo.jpg)"), true);
+  assert.equal(strFromU8(entries["assets/001-photo.jpg"]), "bytes:https://example.com/photo.jpg");
+  assert.deepEqual(result.missing, []);
+});
+
+test("keeps remote image URLs when download fails without reporting missing", async () => {
+  const doc = {
+    type: "doc",
+    content: [{ type: "image", attrs: { src: "https://example.com/photo.jpg", alt: "Remote" } }],
+  };
+
+  const result = await buildMarkdownPackage({
+    doc,
+    imageNodes: [doc.content[0]],
+    markdownName: "note.md",
+    loadImageResource: async () => {
+      throw new Error("offline");
+    },
+  });
+
+  const entries = unzipSync(new Uint8Array(await result.blob.arrayBuffer()));
+  assert.deepEqual(Object.keys(entries), ["note.md"]);
+  assert.equal(strFromU8(entries["note.md"]).includes("![Remote](https://example.com/photo.jpg)"), true);
+  assert.deepEqual(result.missing, []);
+});
+
 test("records missing package images while still generating markdown", async () => {
   const doc = {
     type: "doc",

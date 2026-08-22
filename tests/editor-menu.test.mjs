@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const appSource = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
+const exportSaversSource = readFileSync(new URL("../src/export/export-savers.mjs", import.meta.url), "utf8");
 
 test("keeps object node selection while clicking app menu commands", () => {
   assert.equal(appSource.includes("function handleGlobalObjectDeselect"), true);
@@ -59,8 +60,8 @@ test("shows a clear permission message when saving is denied", () => {
 });
 
 test("keeps unsaved state when the Tauri save dialog is cancelled", () => {
-  const saveTextExportBlock = appSource.match(
-    /async function saveTextExport[\s\S]+?(?=\nasync function saveBlobExport)/,
+  const saveTextExportBlock = exportSaversSource.match(
+    /async function saveTextExport[\s\S]+?(?=\nexport async function saveBlobExport)/,
   )?.[0] || "";
 
   assert.equal(saveTextExportBlock.includes('adapter.kind === "tauri"'), true);
@@ -69,6 +70,35 @@ test("keeps unsaved state when the Tauri save dialog is cancelled", () => {
     saveTextExportBlock.indexOf("return null;") < saveTextExportBlock.indexOf("downloadBlob("),
     true,
   );
+});
+
+test("saves current source editor text instead of stale source draft", () => {
+  assert.equal(appSource.includes("function syncActiveSourceEditorDraft()"), true);
+  assert.match(appSource, /function getSourceText\(path\) \{\s+if \(path === state\.selectedPath\) \{\s+syncActiveSourceEditorDraft\(\);/);
+  assert.equal(appSource.includes("state.sourceDrafts[state.selectedPath] = sourceEditor.value;"), true);
+});
+
+test("keeps source and visual mode near the current heading while switching", () => {
+  assert.equal(appSource.includes("function getVisualHeadingIndexAtSelection()"), true);
+  assert.equal(appSource.includes("function getVisualHeadingIndexAtViewport()"), true);
+  assert.equal(appSource.includes("findNearestAnchorIndex"), true);
+  assert.equal(appSource.includes("function getSourceHeadingIndexAtViewport()"), true);
+  assert.equal(appSource.includes("function measureSourceHeadingAnchors(sourceEditor)"), true);
+  assert.equal(appSource.includes("function getSourceScrollContainer(sourceEditor)"), true);
+  assert.equal(appSource.includes("return sourceEditor;"), true);
+  assert.equal(appSource.includes('sourceEditor.closest("article.editor") || sourceEditor'), false);
+  assert.equal(appSource.includes("saveSelectedDocumentScrollPosition();"), true);
+  assert.equal(appSource.includes("render({ saveScroll: false, restoreScroll: false, autoFocus: false });"), true);
+  assert.equal(appSource.includes("options.restoreScroll !== false"), true);
+  assert.equal(appSource.includes("mountEditor({ autoFocus: options.autoFocus !== false });"), true);
+  assert.equal(appSource.includes("function mountEditor({ autoFocus = true } = {})"), true);
+  assert.equal(appSource.includes("requestAnimationFrame(() => requestAnimationFrame(() => {"), true);
+  assert.equal(appSource.includes("restoreSourcePositionAfterModeSwitch(visualHeadingIndex, visualScrollRatio);"), true);
+  assert.equal(appSource.includes("restoreVisualPositionAfterModeSwitch(sourceHeadingIndex, sourceScrollRatio);"), true);
+  assert.equal(appSource.includes("function restoreVisualPositionAfterModeSwitch(headingIndex, fallbackRatio)"), true);
+  assert.equal(appSource.includes("scrollVisualEditorToHeading(headingIndex)"), true);
+  assert.equal(appSource.includes("editor?.view?.dom?.focus({ preventScroll: true });"), true);
+  assert.equal(appSource.includes("scrollSourceEditorToHeading(sourceEditor, target);"), true);
 });
 
 test("bundles the help manual through Vite instead of loading a loose runtime asset", () => {
@@ -89,4 +119,25 @@ test("normalizes Mermaid foreignObject labels before Word export", () => {
   assert.equal(appSource.includes('querySelectorAll("foreignObject")'), true);
   assert.equal(appSource.includes('createElementNS("http://www.w3.org/2000/svg", "text")'), true);
   assert.equal(appSource.includes("foreignObject.replaceWith(text);"), true);
+});
+
+test("edits image source and scale from the double click image dialog", () => {
+  const editImageBlock = appSource.match(/async function editImageSize[\s\S]+?async function editVideoSize/)?.[0] || "";
+
+  assert.equal(appSource.includes("function getImageElementAtEvent(event)"), true);
+  assert.equal(appSource.includes("function findImageNodePositionFromDom(imageElement)"), true);
+  assert.equal(appSource.includes("editor.view.posAtDOM(imageElement, 0);"), true);
+  assert.equal(appSource.includes("const imageElement = getImageElementAtEvent(event);"), true);
+  assert.equal(editImageBlock.includes("openImagePropertiesModal"), true);
+  assert.equal(editImageBlock.includes("const currentSource = node.attrs.assetSrc || node.attrs.src || \"\";"), true);
+  assert.equal(editImageBlock.includes("nextAttrs.src = nextSource;"), true);
+  assert.equal(editImageBlock.includes("nextAttrs.assetSrc = null;"), true);
+  assert.equal(editImageBlock.includes("getScaledImageWidth(result.scale, originalWidth)"), true);
+});
+
+test("uses DOM and document-order fallbacks for video node selection", () => {
+  assert.equal(appSource.includes("function handleVideoClick(event)"), true);
+  assert.equal(appSource.includes("function findVideoNodePositionFromDom(videoElement)"), true);
+  assert.equal(appSource.includes('querySelectorAll("#tiptapEditor .ProseMirror .video-node video")'), true);
+  assert.equal(appSource.includes("state.lastMediaSelection = { type: \"video\", pos }"), true);
 });

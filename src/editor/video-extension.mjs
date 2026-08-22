@@ -1,5 +1,6 @@
 import { Node } from "@tiptap/core";
 import { normalizeImageScale, normalizeImageWidth } from "../core/image-size.mjs";
+import { normalizeTextAlign } from "../core/text-align.mjs";
 
 export const Video = Node.create({
   name: "video",
@@ -46,6 +47,14 @@ export const Video = Node.create({
         parseHTML: (element) => normalizeImageWidth(element.getAttribute("data-pme-original-width")),
         renderHTML: (attributes) => attributes.originalWidth ? { "data-pme-original-width": attributes.originalWidth } : {},
       },
+      textAlign: {
+        default: null,
+        parseHTML: (element) => normalizeTextAlign(element.style.textAlign || element.getAttribute("data-text-align")),
+        renderHTML: (attributes) => {
+          const textAlign = normalizeTextAlign(attributes.textAlign);
+          return textAlign ? { "data-text-align": textAlign } : {};
+        },
+      },
     };
   },
 
@@ -90,6 +99,7 @@ export const Video = Node.create({
         const scale = normalizeVideoScale(currentNode.attrs.scale);
         zoomLevel.textContent = `${scale || 100}%`;
         wrapper.dataset.pmeScale = String(scale || 100);
+        setOptionalAttribute(wrapper, "data-text-align", normalizeTextAlign(currentNode.attrs.textAlign));
         wrapper.style.width = scale
           ? `min(100%, ${scale}%)`
           : (currentNode.attrs.width ? `min(100%, ${currentNode.attrs.width}px)` : "100%");
@@ -98,6 +108,7 @@ export const Video = Node.create({
         setOptionalAttribute(video, "data-asset-src", currentNode.attrs.assetSrc);
         setOptionalAttribute(video, "data-pme-scale", scale);
         setOptionalAttribute(video, "data-pme-original-width", currentNode.attrs.originalWidth);
+        setOptionalAttribute(video, "data-text-align", normalizeTextAlign(currentNode.attrs.textAlign));
         if (!scale) {
           setOptionalAttribute(video, "width", currentNode.attrs.width);
         } else {

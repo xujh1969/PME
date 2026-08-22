@@ -52,6 +52,14 @@ export const AssetImage = ImageExtension.extend({
         parseHTML: (element) => normalizeImageWidth(element.getAttribute("data-pme-original-width")),
         renderHTML: (attributes) => attributes.originalWidth ? { "data-pme-original-width": attributes.originalWidth } : {},
       },
+      textAlign: {
+        default: null,
+        parseHTML: (element) => normalizeTextAlign(element.style.textAlign || element.getAttribute("data-text-align")),
+        renderHTML: (attributes) => {
+          const textAlign = normalizeTextAlign(attributes.textAlign);
+          return textAlign ? { "data-text-align": textAlign } : {};
+        },
+      },
     };
   },
 });

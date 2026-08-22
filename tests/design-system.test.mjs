@@ -70,9 +70,18 @@ test("styles the generated table of contents block", () => {
 test("keeps image insert modal focused on local and network sources", () => {
   const bodyRule = styles.match(/\.image-modal__body\s*\{[^}]+\}/)?.[0] || "";
   const sourcesRule = styles.match(/\.image-modal__sources\s*\{[^}]+\}/)?.[0] || "";
+  const urlRowRule = styles.match(/\.image-modal__url-row\s*\{[^}]+\}/)?.[0] || "";
+  const actionsSpanRule = styles.match(/\.image-modal__actions span\s*\{[^}]+\}/)?.[0] || "";
+  const imageFooterRule = styles.match(/\.image-modal \.text-modal__footer\s*\{[^}]+\}/)?.[0] || "";
 
   assert.equal(bodyRule.includes("overflow: hidden;"), true);
+  assert.equal(bodyRule.includes("box-sizing: border-box;"), true);
   assert.equal(sourcesRule.includes("min-height: 0;"), true);
+  assert.equal(urlRowRule.includes("grid-template-columns: minmax(0, 1fr) auto;"), true);
+  assert.equal(urlRowRule.includes("min-width: 0;"), true);
+  assert.equal(actionsSpanRule.includes("text-overflow: ellipsis;"), true);
+  assert.equal(imageFooterRule.includes("grid-template-columns: minmax(0, 1fr) auto auto;"), true);
+  assert.equal(imageInsertModalSource.includes('class="image-modal__url-row"'), true);
   assert.equal(imageInsertModalSource.includes("data-asset-index"), false);
   assert.equal(imageInsertModalSource.includes("getImageAssetEntries"), false);
 });
@@ -90,6 +99,13 @@ test("keeps large editor images from stretching the shell layout", () => {
   assert.equal(tabsRule.includes("min-height: 44px;"), true);
   assert.equal(editorRule.includes("overflow: auto;"), true);
   assert.equal(editorRule.includes("contain: layout paint;"), true);
+});
+
+test("renders image and video alignment attributes in the editor", () => {
+  assert.equal(editorStyles.includes('.ProseMirror img[data-text-align="center"]'), true);
+  assert.equal(editorStyles.includes('.ProseMirror .video-node[data-text-align="right"]'), true);
+  assert.equal(editorCommandRunnerSource.includes("alignSelectedMediaNode"), true);
+  assert.equal(appSource.includes("selectedMediaAlign"), true);
 });
 
 test("renders color picker swatches from bundled CSS instead of inline styles", () => {
@@ -226,11 +242,14 @@ test("preserves custom Mermaid zoom values in the editor scale selector", () => 
 
 test("keeps the image scale dialog input at a usable size", () => {
   const imageSizeModalMarkup = modalSource.match(/function openImageSizeModal[\s\S]+?function openTextInputModal/)?.[0] || "";
+  const imagePropertiesModalMarkup = modalSource.match(/function openImagePropertiesModal[\s\S]+?function openTextInputModal/)?.[0] || "";
   const scaleInputRule = modalStyles.match(/\.image-size-modal \[data-image-scale\]\s*\{[^}]+\}/)?.[0] || "";
   const scaleBodyRule = modalStyles.match(/\.image-size-modal__body\s*\{[^}]+\}/)?.[0] || "";
   const scaleLabelRule = modalStyles.match(/\.image-size-modal__body label\s*\{[^}]+\}/)?.[0] || "";
 
   assert.equal(imageSizeModalMarkup.includes('class="image-size-modal__body"'), true);
+  assert.equal(imagePropertiesModalMarkup.includes("[data-image-src]"), true);
+  assert.equal(imagePropertiesModalMarkup.includes("[data-image-scale]"), true);
   assert.equal(scaleBodyRule.includes("display: flex;"), true);
   assert.equal(scaleBodyRule.includes("align-items: center;"), true);
   assert.equal(scaleLabelRule.includes("display: flex;"), true);

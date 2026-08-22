@@ -2,6 +2,9 @@
 
 本文档用于测试 PME 编辑器的所有功能特性。
 
+![lindsey+RM5_7151+final+web](https://images.squarespace-cdn.com/content/v1/59566d23d482e91cad320fd9/1583878300885-9W7SVF2WRFUVN9LUTQQA/lindsey+RM5_7151+final+web.jpg)
+<!-- pme-image width=717 scale=70 originalWidth=1024 align=center -->
+
 ---
 
 ## 一、标题测试
@@ -62,9 +65,9 @@
 
 <u>下划线文本</u>
 
-^上标文本^
+上标文本<sup>2</sup>
 
-~下标文本~
+下标文本<sub>3</sub>
 
 ### 2.2 颜色与高亮
 
@@ -175,9 +178,9 @@ fn main() {
 - 第一项
 - 第二项
 
-  - 嵌套项 A
+- 嵌套项 A
 
-  - 嵌套项 B
+- 嵌套项 B
 
 - 第三项
 
@@ -189,9 +192,9 @@ fn main() {
 
 3. 第三步
 
-   1. 子步骤 A
+1. 子步骤 A
 
-   2. 子步骤 B
+2. 子步骤 B
 
 ### 5.3 任务列表
 
@@ -199,9 +202,9 @@ fn main() {
 - [ ] 未完成任务
 - [x] 另一个已完成任务
 
-  - [ ] 嵌套未完成任务
+- [ ] 嵌套未完成任务
 
-  - [x] 嵌套已完成任务
+- [x] 嵌套已完成任务
 
 ---
 
@@ -244,15 +247,21 @@ fn main() {
 
 [百度](https://www.baidu.com)
 
-[带标题的链接](https://github.com "GitHub")
+[带标题的链接](https://github.com)
+
+[README](C:/Users/AYOU/Desktop/PME_Trae/README.md)
 
 ### 8.2 图片
 
-![示例图片](https://picsum.photos/400/200)
+![示例图片](https://images.squarespace-cdn.com/content/v1/59566d23d482e91cad320fd9/1583878300885-9W7SVF2WRFUVN9LUTQQA/lindsey+RM5_7151+final+web.jpg)
+
+![ComfyUI_00002_](../demo/ComfyUI_00002_.png)
 
 ---
 
 ## 九、视频
+
+<video src="../demo/lv_0_20240824141241.mp4" data-asset-src="C:/Users/AYOU/Desktop/demo/lv_0_20240824141241.mp4" width="648" data-pme-scale="60" data-pme-original-width="1080" data-text-align="center" controls />
 
 <video src="https://www.w3schools.com/html/mov_bbb.mp4" data-asset-src="https://www.w3schools.com/html/mov_bbb.mp4" controls />
 

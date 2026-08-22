@@ -393,6 +393,27 @@
   cursor: pointer;
 }
 
+.ProseMirror img[data-text-align="left"],
+.ProseMirror img[data-text-align="center"],
+.ProseMirror img[data-text-align="right"] {
+  display: block;
+}
+
+.ProseMirror img[data-text-align="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.ProseMirror img[data-text-align="center"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ProseMirror img[data-text-align="right"] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
 .ProseMirror video {
   display: block;
   width: 100%;
@@ -405,6 +426,21 @@
   position: relative;
   max-width: 100%;
   margin: 18px auto;
+}
+
+.ProseMirror .video-node[data-text-align="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.ProseMirror .video-node[data-text-align="center"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ProseMirror .video-node[data-text-align="right"] {
+  margin-left: auto;
+  margin-right: 0;
 }
 
 .ProseMirror .video-node.ProseMirror-selectednode {

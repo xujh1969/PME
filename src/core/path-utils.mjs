@@ -1,3 +1,5 @@
+import { isLocalAbsolutePath } from "./package-resources.mjs";
+
 export function fileName(path) {
   return path.split(/[\\/]/).at(-1);
 }
@@ -34,4 +36,13 @@ export function computeRelativePath(targetPath, baseDir) {
     ...baseParts.map(() => ".."),
     ...targetParts,
   ].join("/") || ".";
+}
+
+export function getSelectedDocumentAbsolutePath(selectedPath, workspaceInfo = null) {
+  if (isLocalAbsolutePath(selectedPath)) return selectedPath.replaceAll("\\", "/");
+  const rootPath = workspaceInfo?.rootPath;
+  if (rootPath) {
+    return `${rootPath.replaceAll("\\", "/").replace(/\/$/, "")}/${selectedPath}`;
+  }
+  return selectedPath.replaceAll("\\", "/");
 }

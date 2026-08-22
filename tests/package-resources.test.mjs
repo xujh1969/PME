@@ -7,6 +7,8 @@ import {
   isLocalAbsolutePath,
   normalizeDocumentResourcePath,
   packageImageNodes,
+  preserveRemotePackageResource,
+  resolvePackageResourcePath,
 } from "../src/core/package-resources.mjs";
 
 test("detects local absolute image paths", () => {
@@ -47,7 +49,7 @@ test("collects image nodes recursively", () => {
   );
 });
 
-test("packages image nodes once per source and rewrites nodes to assets paths", async () => {
+test("packages image nodes once per source and downloads remote images", async () => {
   const nodes = [
     { attrs: { src: "C:/Users/A/photo.png" } },
     { attrs: { src: "C:/Users/A/photo.png" } },
@@ -69,6 +71,22 @@ test("packages image nodes once per source and rewrites nodes to assets paths", 
   assert.equal(nodes[2].attrs.src, "assets/002-remote.jpg");
 });
 
+test("keeps remote image URLs when download fails without reporting missing", async () => {
+  const nodes = [
+    { attrs: { assetSrc: "https://example.com/down.jpg", src: "preview://down" } },
+    { attrs: { assetSrc: "https://example.com/down.jpg", src: "preview://down-2" } },
+  ];
+
+  const result = await packageImageNodes(nodes, async () => {
+    throw new Error("offline");
+  });
+
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.entries, {});
+  assert.equal(nodes[0].attrs.src, "https://example.com/down.jpg");
+  assert.equal(nodes[1].attrs.src, "https://example.com/down.jpg");
+});
+
 test("records missing image sources without rewriting the failed node", async () => {
   const nodes = [
     { attrs: { src: "missing.png" } },
@@ -86,4 +104,37 @@ test("records missing image sources without rewriting the failed node", async ()
   assert.deepEqual(Object.keys(result.entries), ["assets/001-ok.png"]);
   assert.equal(nodes[0].attrs.src, "missing.png");
   assert.equal(nodes[1].attrs.src, "assets/001-ok.png");
+});
+
+test("resolves package resource paths with canonical local paths and remote passthrough", () => {
+  assert.equal(
+    resolvePackageResourcePath("../assets/a.png", "docs/post.md"),
+    "assets/a.png",
+  );
+  assert.equal(
+    resolvePackageResourcePath("C:\\docs\\..\\assets\\a.png", "docs/post.md"),
+    "C:/assets/a.png",
+  );
+  assert.equal(
+    resolvePackageResourcePath("https://example.com/a.png", "docs/post.md"),
+    "https://example.com/a.png",
+  );
+});
+
+test("preserves remote package resources by mapping original and preview sources", () => {
+  const mappings = new Map();
+
+  assert.equal(
+    preserveRemotePackageResource(mappings, "https://example.com/a.png", "remote.png", "blob:preview"),
+    true,
+  );
+  assert.equal(
+    preserveRemotePackageResource(mappings, "assets/a.png", "assets/a.png", null),
+    false,
+  );
+  assert.deepEqual([...mappings.entries()], [
+    ["https://example.com/a.png", "https://example.com/a.png"],
+    ["remote.png", "https://example.com/a.png"],
+    ["blob:preview", "https://example.com/a.png"],
+  ]);
 });

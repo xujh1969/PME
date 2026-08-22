@@ -113,6 +113,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
   gap: var(--space-md);
+  width: 100%;
+  box-sizing: border-box;
   min-height: 0;
   overflow: hidden;
   padding: var(--space-md);
@@ -128,6 +130,7 @@
 .image-modal__section {
   display: grid;
   gap: var(--space-sm);
+  min-width: 0;
   padding: var(--space-sm);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-lg);
@@ -159,6 +162,13 @@
   gap: var(--space-sm);
 }
 
+.image-modal__url-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
 .image-modal__section--assets {
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
@@ -184,7 +194,6 @@
 }
 
 .image-modal__section--url button {
-  width: 100%;
   min-height: 44px;
   border-color: var(--color-primary);
   background: var(--color-primary);
@@ -261,6 +270,7 @@
 }
 
 .image-modal__url-row button {
+  min-width: 96px;
   min-height: 44px;
   border-color: var(--color-primary);
   background: var(--color-primary);
@@ -324,6 +334,7 @@
   color: var(--color-muted);
   font-size: 0.84rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .image-modal__size-row {
@@ -341,6 +352,10 @@
   gap: 8px;
 }
 
+.image-modal__scale-control input {
+  min-width: 0;
+}
+
 .image-modal__size-row small {
   color: var(--color-muted);
   font-size: 0.78rem;
@@ -348,13 +363,28 @@
 }
 
 .image-modal__actions {
+  flex: 1 1 0;
   min-width: 0;
+  max-width: 100%;
   margin-right: auto;
   overflow: hidden;
   color: var(--color-muted);
   font-size: 0.84rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.image-modal__actions span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-modal .text-modal__footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
 .code-language-modal,

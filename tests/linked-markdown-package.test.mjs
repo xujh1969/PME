@@ -59,3 +59,56 @@ test("uses stable distinct names for same-name documents and reports missing lin
   assert.deepEqual(result.missing, ["C:/none.md"]);
   assert.equal(strFromU8(result.entries["root.md"]).includes("[Missing](C:/none.md)"), true);
 });
+
+test("keeps remote image and video URLs when downloads fail without reporting missing", async () => {
+  const doc = {
+    type: "doc",
+    content: [
+      { type: "image", attrs: { src: "https://example.com/photo.jpg", alt: "Remote" } },
+      { type: "video", attrs: { src: "https://example.com/demo.mp4" } },
+    ],
+  };
+
+  const result = await collectLinkedMarkdownPackage({
+    rootDoc: doc,
+    rootName: "root.md",
+    rootSourcePath: "C:/root.md",
+    loadText: async () => {
+      throw new Error("unused");
+    },
+    loadImageResource: async () => {
+      throw new Error("offline");
+    },
+  });
+
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(Object.keys(result.entries), ["root.md"]);
+  const markdown = strFromU8(result.entries["root.md"]);
+  assert.equal(markdown.includes("https://example.com/photo.jpg"), true);
+  assert.equal(markdown.includes("https://example.com/demo.mp4"), true);
+  assert.equal(/https:\/(?!\/)/.test(markdown), false);
+});
+
+test("downloads remote images into assets and rewrites references", async () => {
+  const doc = {
+    type: "doc",
+    content: [
+      { type: "image", attrs: { src: "https://example.com/photo.jpg", alt: "Remote" } },
+    ],
+  };
+
+  const result = await collectLinkedMarkdownPackage({
+    rootDoc: doc,
+    rootName: "root.md",
+    rootSourcePath: "C:/root.md",
+    loadText: async () => {
+      throw new Error("unused");
+    },
+    loadImageResource: async (source) => new Blob([`bytes:${source}`], { type: "image/jpeg" }),
+  });
+
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(Object.keys(result.entries).sort(), ["assets/001-photo.jpg", "root.md"]);
+  assert.equal(strFromU8(result.entries["root.md"]).includes("![Remote](assets/001-photo.jpg)"), true);
+  assert.equal(strFromU8(result.entries["assets/001-photo.jpg"]), "bytes:https://example.com/photo.jpg");
+});

@@ -19,6 +19,11 @@ import {
 import { buildMindMapStaticSvg, getStaticMindMapDimensions } from "./mindmap-data.mjs";
 import { getCurrentFonts } from "./config.mjs";
 import { getPrimaryFontFamily } from "./font-utils.mjs";
+import {
+  constrainExportImageDimensions,
+  createTextSvgImageDescriptor,
+  resolveRenderedImageDescriptor,
+} from "./export-image-descriptor.mjs";
 
 export const WORD_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAX_IMAGE_WIDTH = 520;
@@ -174,35 +179,42 @@ async function renderBlock(node, context) {
   }
 
   if (node.type === "mermaidDiagram") {
-    const image = await renderDiagramImage(
+    const image = await resolveRenderedImageDescriptor(
       () => context.renderMermaidDiagram?.(node.attrs?.code || "", { scale: node.attrs?.scale }),
-      createTextSvgImage("Mermaid render failed"),
+      createTextSvgImageDescriptor("Mermaid render failed"),
     );
-    return [image];
+    return [imageParagraph(image)];
   }
 
   if (node.type === "mindMap") {
-    const image = await renderDiagramImage(
+    const image = await resolveRenderedImageDescriptor(
       () => context.renderMindMap?.(node.attrs?.data || node.attrs?.raw || node.attrs),
       "Mind Map",
     );
-    return [image];
+    return [imageParagraph(image)];
   }
 
   if (node.type === "svgDiagram") {
-    const image = await renderDiagramImage(
+    const image = await resolveRenderedImageDescriptor(
       () => context.renderSvg?.(node.attrs?.code || "", { scale: node.attrs?.scale }),
-      createTextSvgImage("SVG render failed"),
+      createTextSvgImageDescriptor("SVG render failed"),
     );
-    return [image];
+    return [imageParagraph(image)];
   }
 
   if (node.type === "blockMath") {
-    const image = await renderDiagramImage(
-      () => context.renderMath?.(node.attrs?.latex || "", { displayMode: true }),
-      createTextSvgImage("Formula render failed"),
+    let mathResult;
+    try {
+      mathResult = await context.renderMath?.(node.attrs?.latex || "", { displayMode: true });
+    } catch {}
+    if (mathResult?._isOmml) {
+      return [new Paragraph({ children: [mathResult.mathObj] })];
+    }
+    const image = await resolveRenderedImageDescriptor(
+      () => Promise.resolve(mathResult),
+      createTextSvgImageDescriptor("Formula render failed"),
     );
-    return [image];
+    return [imageParagraph(image)];
   }
 
   if (node.type === "callout" || node.type === "details" || node.type === "detailsContent") {
@@ -227,7 +239,7 @@ async function renderInlineChildren(node, context) {
       children.push(renderTextRun(child, context));
     } else if (child.type === "inlineMath") {
       const image = await renderInlineMath(child, context);
-      children.push(image || imageRun(createTextSvgImage("Formula")));
+      children.push(image || imageRun(createTextSvgImageDescriptor("Formula")));
     } else {
       children.push(...await renderInlineChildren(child, context));
     }
@@ -238,9 +250,10 @@ async function renderInlineChildren(node, context) {
 async function renderInlineMath(node, context) {
   try {
     const result = await context.renderMath?.(node.attrs?.latex || "", { displayMode: false });
+    if (result?._isOmml) return result.mathObj;
     return result?.data ? imageRun(result) : null;
   } catch {
-    return imageRun(createTextSvgImage("Formula"));
+    return imageRun(createTextSvgImageDescriptor("Formula"));
   }
 }
 
@@ -252,7 +265,17 @@ function renderTextRun(node, context = {}) {
     if (mark.type === "italic") options.italics = true;
     if (mark.type === "underline") options.underline = {};
     if (mark.type === "strike") options.strike = true;
+    if (mark.type === "superscript") options.superScript = true;
+    if (mark.type === "subscript") options.subScript = true;
     if (mark.type === "code") options.font = wordFonts.code;
+    if (mark.type === "textStyle" && mark.attrs?.color) {
+      const color = toWordHexColor(mark.attrs.color);
+      if (color) options.color = color;
+    }
+    if (mark.type === "highlight" && mark.attrs?.color) {
+      const fill = toWordHexColor(mark.attrs.color);
+      if (fill) options.shading = { type: ShadingType.CLEAR, fill };
+    }
     if (mark.type === "link" && mark.attrs?.href) {
       return new ExternalHyperlink({
         link: mark.attrs.href,
@@ -261,6 +284,12 @@ function renderTextRun(node, context = {}) {
     }
   }
   return new TextRun(options);
+}
+
+/** CSS 十六进制颜色（#dc2626 / dc2626）转 Word 颜色值（DC2626），无效输入返回 null */
+function toWordHexColor(value) {
+  const match = String(value).trim().match(/^#?([0-9a-f]{6})$/i);
+  return match ? match[1].toUpperCase() : null;
 }
 
 async function renderTable(node, context) {
@@ -335,18 +364,6 @@ async function getDocumentImageDimensions(node, blob, context) {
   return { width: intrinsicWidth, height: intrinsicHeight };
 }
 
-async function renderDiagramImage(render, fallbackText) {
-  try {
-    const result = await render?.();
-    if (result?.data) {
-      return imageParagraph(result);
-    }
-  } catch {
-    // Fall through to a graphical fallback so source text is not exported.
-  }
-  return imageParagraph(isImageDescriptor(fallbackText) ? fallbackText : createTextSvgImage(String(fallbackText || "Render failed")));
-}
-
 export async function renderMindMapToSvgImage(data) {
   const staticMap = buildMindMapStaticSvg(data);
   const dimensions = getStaticMindMapDimensions(staticMap, MAX_IMAGE_WIDTH, MAX_IMAGE_HEIGHT);
@@ -359,16 +376,20 @@ export async function renderMindMapToSvgImage(data) {
 }
 
 function imageParagraph({ data, width, height, type = "png" }) {
-  const dimensions = constrainDimensions(width || MAX_IMAGE_WIDTH, height || Math.round((width || MAX_IMAGE_WIDTH) * 0.62));
   return new Paragraph({
     alignment: AlignmentType.CENTER,
-    children: [imageRun({ data, type, ...dimensions })],
+    children: [imageRun({ data, type, width, height })],
     spacing: { before: 120, after: 120 },
   });
 }
 
 function imageRun({ data, width, height, type = "png" }) {
-  const dimensions = constrainDimensions(width || MAX_IMAGE_WIDTH, height || Math.round((width || MAX_IMAGE_WIDTH) * 0.62));
+  const dimensions = constrainExportImageDimensions(
+    width || MAX_IMAGE_WIDTH,
+    height || Math.round((width || MAX_IMAGE_WIDTH) * 0.62),
+    MAX_IMAGE_WIDTH,
+    MAX_IMAGE_HEIGHT,
+  );
   const options = {
     data,
     type,
@@ -382,14 +403,6 @@ function imageRun({ data, width, height, type = "png" }) {
     };
   }
   return new ImageRun(options);
-}
-
-function constrainDimensions(width, height) {
-  const scale = Math.min(1, MAX_IMAGE_WIDTH / width, MAX_IMAGE_HEIGHT / height);
-  return {
-    width: Math.round(width * scale),
-    height: Math.round(height * scale),
-  };
 }
 
 function fallbackParagraph(text) {
@@ -430,28 +443,6 @@ const TRANSPARENT_PNG = new Uint8Array([
   68, 174, 66, 96, 130,
 ]);
 
-function createTextSvgImage(label) {
-  const text = escapeXml(label);
-  const width = Math.max(180, Math.min(520, String(label || "").length * 9 + 32));
-  const height = 42;
-  const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `<rect width="100%" height="100%" rx="6" fill="#f8fafc" stroke="#d1d5db"/>`,
-    `<text x="16" y="27" font-family="Arial, sans-serif" font-size="14" fill="#374151">${text}</text>`,
-    `</svg>`,
-  ].join("");
-  return {
-    data: new TextEncoder().encode(svg),
-    width,
-    height,
-    type: "svg",
-  };
-}
-
-function isImageDescriptor(value) {
-  return Boolean(value && typeof value === "object" && value.data);
-}
-
 function getWordFonts() {
   const fonts = getCurrentFonts();
   return {
@@ -491,14 +482,6 @@ function codeColor(line) {
 
 function fileNameFromPath(path) {
   return String(path || "video").replaceAll("\\", "/").split("/").pop() || "video";
-}
-
-function escapeXml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function headingLevel(level) {

@@ -23,6 +23,8 @@ export async function collectLinkedMarkdownPackage({
   const visited = new Set();
   const imagePaths = new Map();
   const videoPaths = new Map();
+  const remoteImageFailures = new Set();
+  const remoteVideoFailures = new Set();
   let imageIndex = 1;
   let videoIndex = 1;
 
@@ -36,7 +38,7 @@ export async function collectLinkedMarkdownPackage({
       if (!original) continue;
       const source = resolveResourcePath(original, sourcePath);
 
-      if (!imagePaths.has(source)) {
+      if (!imagePaths.has(source) && !remoteImageFailures.has(source)) {
         try {
           const blob = await loadImageResource(source);
           const assetPath = `assets/${buildPackagedImageName(source, blob.type, imageIndex)}`;
@@ -44,9 +46,22 @@ export async function collectLinkedMarkdownPackage({
           entries[assetPath] = new Uint8Array(await blob.arrayBuffer());
           imagePaths.set(source, assetPath);
         } catch {
+          // 远程资源下载失败：静默保留原网络地址，不计入缺失。
+          if (/^https?:\/\//i.test(source)) {
+            remoteImageFailures.add(source);
+            node.attrs.src = source;
+            node.attrs.assetSrc = source;
+            continue;
+          }
           missing.push(source);
           continue;
         }
+      }
+
+      if (remoteImageFailures.has(source)) {
+        node.attrs.src = source;
+        node.attrs.assetSrc = source;
+        continue;
       }
 
       node.attrs.assetSrc = imagePaths.get(source);
@@ -60,7 +75,7 @@ export async function collectLinkedMarkdownPackage({
       if (!original) continue;
       const source = resolveResourcePath(original, sourcePath);
 
-      if (!videoPaths.has(source)) {
+      if (!videoPaths.has(source) && !remoteVideoFailures.has(source)) {
         try {
           const blob = await loadImageResource(source);
           const assetPath = `assets/${buildPackagedVideoName(source, blob.type, videoIndex)}`;
@@ -68,9 +83,21 @@ export async function collectLinkedMarkdownPackage({
           entries[assetPath] = new Uint8Array(await blob.arrayBuffer());
           videoPaths.set(source, assetPath);
         } catch {
+          if (/^https?:\/\//i.test(source)) {
+            remoteVideoFailures.add(source);
+            node.attrs.src = source;
+            node.attrs.assetSrc = source;
+            continue;
+          }
           missing.push(source);
           continue;
         }
+      }
+
+      if (remoteVideoFailures.has(source)) {
+        node.attrs.src = source;
+        node.attrs.assetSrc = source;
+        continue;
       }
 
       node.attrs.assetSrc = videoPaths.get(source);
@@ -146,7 +173,8 @@ function isLocalMarkdownPath(path) {
 }
 
 function resolveResourcePath(path, sourcePath) {
-  if (/^(data:|blob:)/i.test(path)) {
+  // canonicalPath 会把 "https://" 压成 "https:/"（过滤空段），远程地址必须原样返回。
+  if (/^(data:|blob:|https?:\/\/)/i.test(path)) {
     return path;
   }
   if (/^https?:/i.test(path) || isLocalAbsolutePath(path) || !sourcePath) {

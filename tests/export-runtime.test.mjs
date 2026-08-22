@@ -83,6 +83,51 @@ test("owns environment-specific export helpers outside the app entry", () => {
   assert.equal(appSource.includes("function blobToDataUrl"), false);
 });
 
+test("renders Word math as OMML using KaTeX MathML converter, with image fallback", async () => {
+  const ommlSource = readFileSync(new URL("../src/core/math-omml.mjs", import.meta.url), "utf8");
+  const mathImageSource = readFileSync(new URL("../src/core/math-word-image.mjs", import.meta.url), "utf8");
+  // OMML is the primary path
+  assert.equal(appSource.includes('import { renderMathOmml } from "./core/math-omml.mjs"'), true);
+  assert.equal(appSource.includes("renderMathOmml(latex, options)"), true);
+  assert.equal(ommlSource.includes("katex.renderToString("), true);
+  assert.equal(ommlSource.includes("mml2omml"), true);
+  assert.equal(ommlSource.includes("ImportedXmlComponent.fromXmlString"), true);
+  assert.equal(ommlSource.includes("_isOmml"), true);
+  assert.equal(ommlSource.includes("validateOmmlOutput"), true);
+  assert.equal(ommlSource.includes("substituteDoubleStruck"), true);
+  // Image fallback still exists
+  assert.equal(appSource.includes('import { renderMathImageDescriptor } from "./core/math-word-image.mjs"'), true);
+  assert.equal(mathImageSource.includes("katex.render("), true);
+  assert.equal(mathImageSource.includes("foreignObject"), true);
+  assert.equal(mathImageSource.includes("XMLSerializer"), true);
+});
+
+test("converts LaTeX formulas to native OMML math embedded in the Word document", async () => {
+  const { renderMathOmml } = await import("../src/core/math-omml.mjs");
+  const { Document, Paragraph, TextRun, Packer } = await import("docx");
+  const { unzipSync } = await import("fflate");
+
+  const cases = [
+    { latex: "\\begin{pmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\\\ 7 & 8 & 9 \\end{pmatrix}", expect: "<m:m>" },
+    { latex: "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}", expect: "<m:nary>" },
+    { latex: "\\mathbb{R}", expect: "ℝ" },
+    { latex: "\\sqrt{2}", expect: "<m:rad>" },
+    { latex: "\\pi \\alpha \\beta", expect: "παβ" },
+    { latex: "\\lim_{x \\to 0} \\frac{\\sin x}{x}", expect: "lim" },
+  ];
+
+  for (const { latex, expect } of cases) {
+    const { _isOmml, mathObj } = renderMathOmml(latex, { displayMode: true });
+    assert.equal(_isOmml, true);
+    const doc = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun("t"), mathObj] })] }] });
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(doc)));
+    const xml = new TextDecoder().decode(files["word/document.xml"]);
+    assert.equal(xml.includes("<undefined>"), false, `illegal <undefined> wrapper for ${latex}`);
+    assert.equal(xml.includes("<m:oMath"), true, `missing <m:oMath> for ${latex}`);
+    assert.equal(xml.includes(expect), true, `missing ${expect} for ${latex}`);
+  }
+});
+
 test("owns the PDF options modal outside the app entry", () => {
   assert.equal(modalSource.includes("export function openPdfExportOptionsModal"), true);
   assert.equal(modalSource.includes("data-pdf-orientation"), true);
@@ -172,7 +217,12 @@ test("centers exported Mermaid diagrams without viewport borders", () => {
     const svgRule = source.match(/\.mermaid-diagram svg\s*\{[^}]+\}/)?.[0] || "";
     const imageRule = source.match(/\.mermaid-diagram img\s*\{[^}]+\}/)?.[0] || "";
 
-    assert.equal(viewportRule.includes("border: 0 !important;"), true);
+    // PDF uses border:0, HTML uses visible border
+    if (source === pdfExportSource) {
+      assert.equal(viewportRule.includes("border: 0 !important;"), true);
+    } else {
+      assert.equal(viewportRule.includes("border: 1px solid"), true);
+    }
     assert.equal(contentRule.includes("display: flex !important;"), true);
     assert.equal(contentRule.includes("justify-content: center !important;"), true);
     assert.equal(svgRule.includes("width: auto !important;"), true);
@@ -263,7 +313,7 @@ test("applies saved video scale to PDF and static HTML poster dimensions", () =>
 
 test("routes packaged HTML through the staticized clone without inlining package assets", () => {
   assert.equal(
-    appSource.includes("await getPrintableDocumentHtml(doc, { inlineImages: false })"),
+    appSource.includes("await getPrintableDocumentHtml(doc, { inlineImages: false, staticVideos: false })"),
     true,
   );
   assert.equal(
@@ -348,6 +398,24 @@ test("exports static mindmaps with centered borderless styles", () => {
     assert.equal(imageRule.includes("border: 0 !important;"), true);
     assert.equal(imageRule.includes("border-radius: 0 !important;"), true);
   }
+});
+
+test("includes KaTeX @font-face declarations in HTML package export", () => {
+  assert.equal(htmlPackageSource.includes("katex-fonts.css"), true);
+  assert.equal(htmlPackageSource.includes("katexCss"), true);
+});
+
+test("styles exported task lists with live DOM selectors matching editor structure", () => {
+  for (const source of [pdfExportSource, htmlPackageSource]) {
+    assert.match(source, /ul\[data-type="taskList"\]\s*>\s*li\s*\{\s*display:\s*flex !important;/);
+    assert.equal(source.includes('li[data-type="taskItem"]'), false);
+  }
+});
+
+test("exports collapsible details blocks toggling the hidden attribute", () => {
+  assert.equal(htmlPackageSource.includes('content.toggleAttribute("hidden")'), true);
+  assert.equal(htmlPackageSource.includes('[data-type="details"] > div > summary'), true);
+  assert.equal(htmlPackageSource.includes('[data-type="detailsSummary"]'), false);
 });
 
 function createPaginationBlock() {

@@ -10,6 +10,7 @@ import {
 
 const aiServiceSource = readFileSync(new URL("../src/core/ai-service.mjs", import.meta.url), "utf8");
 const modalsSource = readFileSync(new URL("../src/ui/modals.mjs", import.meta.url), "utf8");
+const diagramAiSource = readFileSync(new URL("../src/core/diagram-ai-generation.mjs", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
 const aiModalSource = readFileSync(new URL("../src/ui/ai-modal.mjs", import.meta.url), "utf8");
 const configSource = readFileSync(new URL("../src/core/config.mjs", import.meta.url), "utf8");
@@ -66,36 +67,36 @@ test("built-in AI actions return only final usable content", () => {
 
 test("SVG AI generation returns completed SVG text to the editor", () => {
   assert.equal(modalsSource.includes("generateValidatedSvg({ description, onChunk, onStart })"), true);
-  assert.equal(modalsSource.includes("let streamedText = \"\";"), true);
-  assert.equal(modalsSource.includes("streamedText += chunk;"), true);
-  assert.equal(modalsSource.includes("timeoutSeconds: 180"), true);
-  assert.equal(modalsSource.includes("You are a code generator."), true);
-  assert.equal(modalsSource.includes("maxTokens: 40960"), true);
-  assert.equal(modalsSource.includes("temperature: 0"), true);
-  assert.equal(modalsSource.includes('Generate SVG code for "${description}"'), true);
-  assert.equal(modalsSource.includes("Return only raw SVG source starting with <svg and ending with </svg>"), true);
-  assert.equal(modalsSource.includes("includeReasoningContent"), false);
-  assert.equal(modalsSource.includes("extractSvgFromAiText"), true);
-  assert.equal(modalsSource.includes("prepareSvgAiResult(firstText)"), true);
-  assert.equal(modalsSource.includes("formatSvgAiError(error)"), false);
+  assert.equal(diagramAiSource.includes("let streamedText = \"\";"), true);
+  assert.equal(diagramAiSource.includes("streamedText += chunk;"), true);
+  assert.equal(diagramAiSource.includes("timeoutSeconds: 180"), true);
+  assert.equal(diagramAiSource.includes("You are a code generator."), true);
+  assert.equal(diagramAiSource.includes("maxTokens: 40960"), true);
+  assert.equal(diagramAiSource.includes("temperature: 0"), true);
+  assert.equal(diagramAiSource.includes('Generate SVG code for "${description}"'), true);
+  assert.equal(diagramAiSource.includes("Return only raw SVG source starting with <svg and ending with </svg>"), true);
+  assert.equal(diagramAiSource.includes("includeReasoningContent"), false);
+  assert.equal(diagramAiSource.includes("extractSvgFromAiText"), true);
+  assert.equal(diagramAiSource.includes("prepareSvgAiResult(firstText)"), true);
+  assert.equal(diagramAiSource.includes("formatSvgAiError(error)"), false);
   assert.equal(modalsSource.includes("Promise.resolve(generate"), true);
   assert.equal(modalsSource.includes('if (typeof result === "string")'), true);
 });
 
 test("SVG AI prompt prevents common invalid and unsafe SVG output", () => {
-  assert.equal(modalsSource.includes("根元素必须是一个完整的 <svg>...</svg>"), true);
-  assert.equal(modalsSource.includes("必须包含 viewBox"), true);
-  assert.equal(modalsSource.includes("不要使用 script、foreignObject、iframe、object、embed、link"), true);
-  assert.equal(modalsSource.includes("不要使用 onload、onclick 等事件属性"), true);
+  assert.equal(diagramAiSource.includes("根元素必须是一个完整的 <svg>...</svg>"), true);
+  assert.equal(diagramAiSource.includes("必须包含 viewBox"), true);
+  assert.equal(diagramAiSource.includes("不要使用 script、foreignObject、iframe、object、embed、link"), true);
+  assert.equal(diagramAiSource.includes("不要使用 onload、onclick 等事件属性"), true);
 });
 
 test("SVG AI warns before running a repair prompt", () => {
-  assert.equal(modalsSource.includes("buildSvgRepairPrompt"), true);
-  assert.equal(modalsSource.includes('label: "AI修复"'), true);
-  assert.equal(modalsSource.includes("warning: firstResult.error"), true);
-  assert.equal(modalsSource.includes("source: firstText"), true);
-  assert.equal(modalsSource.includes("repair: async"), true);
-  assert.equal(modalsSource.includes("prepareSvgAiResult(repairText)"), true);
+  assert.equal(diagramAiSource.includes("buildSvgRepairPrompt"), true);
+  assert.equal(diagramAiSource.includes('label: "AI修复"'), true);
+  assert.equal(diagramAiSource.includes("warning: firstResult.error"), true);
+  assert.equal(diagramAiSource.includes("source: firstText"), true);
+  assert.equal(diagramAiSource.includes("repair: async"), true);
+  assert.equal(diagramAiSource.includes("prepareSvgAiResult(repairText)"), true);
 });
 
 test("validates SVG AI output before replacing editor content", () => {
@@ -118,10 +119,7 @@ test("validates SVG AI output before replacing editor content", () => {
 });
 
 test("Mermaid AI avoids color directives that are not portable across diagram types", () => {
-  const mermaidModalSource = modalsSource.slice(
-    modalsSource.indexOf("export function openMermaidAiModal"),
-    modalsSource.indexOf("export function openSvgAiModal"),
-  );
+  const mermaidModalSource = diagramAiSource;
 
   assert.equal(mermaidModalSource.includes("classDef"), false);
   assert.equal(mermaidModalSource.includes("style复用配色"), false);
@@ -133,10 +131,7 @@ test("Mermaid AI avoids color directives that are not portable across diagram ty
 });
 
 test("Mermaid AI prompt prevents common invalid node label syntax", () => {
-  const mermaidModalSource = modalsSource.slice(
-    modalsSource.indexOf("export function openMermaidAiModal"),
-    modalsSource.indexOf("export function openSvgAiModal"),
-  );
+  const mermaidModalSource = diagramAiSource;
 
   assert.equal(mermaidModalSource.includes("节点ID必须只使用英文字母、数字和下划线"), true);
   assert.equal(mermaidModalSource.includes('标签文本必须写成 id["中文标签"]'), true);
@@ -144,10 +139,7 @@ test("Mermaid AI prompt prevents common invalid node label syntax", () => {
 });
 
 test("Mermaid AI generation stays raw instead of wrapping code in JSON", () => {
-  const mermaidModalSource = modalsSource.slice(
-    modalsSource.indexOf("export function openMermaidAiModal"),
-    modalsSource.indexOf("export function openSvgAiModal"),
-  );
+  const mermaidModalSource = diagramAiSource;
 
   assert.equal(mermaidModalSource.includes('"suitable": true'), false);
   assert.equal(mermaidModalSource.includes("如果不适合用户选择的图表类型"), false);
@@ -156,17 +148,14 @@ test("Mermaid AI generation stays raw instead of wrapping code in JSON", () => {
 });
 
 test("Mermaid AI warns before running a repair prompt", () => {
-  const mermaidModalSource = modalsSource.slice(
-    modalsSource.indexOf("export function openMermaidAiModal"),
-    modalsSource.indexOf("export function openSvgAiModal"),
-  );
+  const mermaidModalSource = diagramAiSource;
 
   assert.equal(mermaidModalSource.includes("generateValidatedMermaid"), true);
-  assert.equal(modalsSource.includes("buildMermaidRepairPrompt"), true);
-  assert.equal(modalsSource.includes('label: "AI修复"'), true);
-  assert.equal(modalsSource.includes("warning: firstResult.error"), true);
-  assert.equal(modalsSource.includes("source: firstText"), true);
-  assert.equal(modalsSource.includes("repair: async"), true);
+  assert.equal(diagramAiSource.includes("buildMermaidRepairPrompt"), true);
+  assert.equal(diagramAiSource.includes('label: "AI修复"'), true);
+  assert.equal(diagramAiSource.includes("warning: firstResult.error"), true);
+  assert.equal(diagramAiSource.includes("source: firstText"), true);
+  assert.equal(diagramAiSource.includes("repair: async"), true);
 });
 
 test("Mermaid validation accepts common flowchart aliases", async () => {
@@ -224,10 +213,10 @@ test("confirmed Mermaid generation shows progress and returns cleaned source", (
   );
 
   assert.equal(mermaidModalSource.includes('onStart?.("AI 正在生成 Mermaid 代码...")'), true);
-  assert.equal(modalsSource.includes("let streamedText = \"\";"), true);
-  assert.equal(modalsSource.includes("prepareMermaidAiResult(firstText, diagramInfo.syntax)"), true);
-  assert.equal(modalsSource.includes("async function validateMermaidSource"), true);
-  assert.equal(mermaidModalSource.includes("Return only raw Mermaid source"), true);
+  assert.equal(diagramAiSource.includes("let streamedText = \"\";"), true);
+  assert.equal(diagramAiSource.includes("prepareMermaidAiResult(firstText, diagramInfo.syntax)"), true);
+  assert.equal(diagramAiSource.includes("async function validateMermaidSource"), true);
+  assert.equal(diagramAiSource.includes("Return only raw Mermaid source"), true);
 });
 
 test("Mermaid AI parse errors are summarized for the editor modal", async () => {
@@ -288,16 +277,16 @@ test("Mermaid and SVG editors expose persistent AI repair for existing code", ()
 });
 
 test("persistent Mermaid repair keeps the existing diagram syntax", () => {
-  const repairSource = modalsSource.slice(
-    modalsSource.indexOf("export async function repairExistingMermaidCode"),
-    modalsSource.indexOf("async function requestMermaidText"),
+  const repairSource = diagramAiSource.slice(
+    diagramAiSource.indexOf("export async function repairExistingMermaidCode"),
+    diagramAiSource.indexOf("async function requestMermaidText"),
   );
 
   assert.equal(repairSource.includes("context?.risk"), true);
   assert.equal(repairSource.includes("当前的 Mermaid 代码无法显示出来，请帮忙修改并返回更正后的代码。"), true);
   assert.equal(repairSource.includes("requireFirstLine: true"), true);
   assert.equal(repairSource.includes("prepareMermaidAiResult(repairText, currentSyntax)"), true);
-  assert.equal(modalsSource.includes("第一行必须以"), true);
+  assert.equal(diagramAiSource.includes("第一行必须以"), true);
 });
 
 test("cancelling SVG AI preserves the existing editor content", () => {

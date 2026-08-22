@@ -1,4 +1,17 @@
 import { buildMindMapStaticSvg, getStaticMindMapDimensions } from "../core/mindmap-data.mjs";
+import {
+  getMermaidPrintDimensions,
+  getSvgPrintDimensions,
+  getVideoPrintDimensions,
+  normalizeVideoPrintScale,
+} from "../core/export-image-descriptor.mjs";
+
+export {
+  getMermaidPrintDimensions,
+  getSvgPrintDimensions,
+  getVideoPrintDimensions,
+  normalizeVideoPrintScale,
+};
 
 export async function loadLocalImageResource(source) {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -93,7 +106,7 @@ export function waitForMilliseconds(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
-export async function getPrintableDocumentHtml(doc, { inlineImages = true } = {}) {
+export async function getPrintableDocumentHtml(doc, { inlineImages = true, staticVideos = true } = {}) {
   const documentElement = document.querySelector("#tiptapEditor .ProseMirror");
   if (!documentElement) {
     return "";
@@ -109,7 +122,9 @@ export async function getPrintableDocumentHtml(doc, { inlineImages = true } = {}
   await prepareMermaidDiagramsForPrint(clone);
   prepareSvgDiagramsForPrint(clone);
   await prepareMindMapsForPrint(clone);
-  await prepareVideosForPrint(clone);
+  if (staticVideos) {
+    await prepareVideosForPrint(clone);
+  }
   cleanupMathElementsForPrint(clone);
   if (inlineImages) {
     await inlinePrintableImages(clone);
@@ -472,56 +487,6 @@ export async function prepareMindMapsForPrint(root) {
       content.innerHTML = `<div class="mindmap-diagram__error">${escapeHtml(message)}</div>`;
     }
   });
-}
-
-export function getSvgPrintDimensions(svg, maxWidth, maxHeight = Number.POSITIVE_INFINITY) {
-  const viewBox = parseSvgViewBox(svg.getAttribute("viewBox"));
-  const sourceWidth = getSvgLength(svg.getAttribute("width")) || getSvgLength(svg.style.width) || viewBox?.width || 800;
-  const sourceHeight = getSvgLength(svg.getAttribute("height")) || getSvgLength(svg.style.height) || viewBox?.height || 600;
-  const scale = Math.min(1, maxWidth / sourceWidth, maxHeight / sourceHeight);
-
-  return {
-    sourceWidth,
-    sourceHeight,
-    targetWidth: Math.round(sourceWidth * scale),
-    targetHeight: Math.round(sourceHeight * scale),
-  };
-}
-
-export function getVideoPrintDimensions(sourceWidth, sourceHeight, scale = 100, maxWidth = 600) {
-  const baseWidth = Math.min(sourceWidth, maxWidth);
-  const width = Math.round(Math.min(maxWidth, baseWidth * normalizeVideoPrintScale(scale) / 100));
-  return {
-    width,
-    height: Math.round(width * sourceHeight / sourceWidth),
-  };
-}
-
-function normalizeVideoPrintScale(value) {
-  const scale = Number.parseInt(value, 10);
-  return Number.isFinite(scale) ? Math.min(300, Math.max(10, scale)) : 100;
-}
-
-export function getMermaidPrintDimensions(svg, displayScale, maxWidth, maxHeight = Number.POSITIVE_INFINITY) {
-  const viewBox = parseSvgViewBox(svg.getAttribute("viewBox"));
-  const sourceWidth = viewBox?.width || getSvgLength(svg.getAttribute("width")) || getSvgLength(svg.style.width) || 800;
-  const sourceHeight = viewBox?.height || getSvgLength(svg.getAttribute("height")) || getSvgLength(svg.style.height) || 600;
-  const requestedScale = normalizeMermaidPrintScale(displayScale) / 100;
-  const requestedWidth = sourceWidth * requestedScale;
-  const requestedHeight = sourceHeight * requestedScale;
-  const pageScale = Math.min(1, maxWidth / requestedWidth, maxHeight / requestedHeight);
-
-  return {
-    sourceWidth,
-    sourceHeight,
-    targetWidth: Math.round(requestedWidth * pageScale),
-    targetHeight: Math.round(requestedHeight * pageScale),
-  };
-}
-
-function normalizeMermaidPrintScale(scale) {
-  const value = Number.parseInt(scale, 10);
-  return Number.isFinite(value) ? Math.min(250, Math.max(10, value)) : 100;
 }
 
 export function markPrintableImagesForPagination(root) {

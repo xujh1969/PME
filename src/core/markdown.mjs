@@ -1,4 +1,12 @@
 import { normalizeMindMapData, serializeMindMapData } from "./mindmap-data.mjs";
+import {
+  collectSvgBlock,
+  collectSvgDiagramBlock,
+  normalizeMermaidScale,
+  serializeMermaidDiagramNode,
+  serializeSvgDiagramNode,
+} from "./markdown-diagram-codecs.mjs";
+import { normalizeTextAlign } from "./text-align.mjs";
 
 export function parseMarkdown(markdown) {
   const lines = markdown.replaceAll("\r\n", "\n").split("\n");
@@ -219,13 +227,18 @@ export function parseMarkdown(markdown) {
       continue;
     }
 
-    const image = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    const image = line.match(/^!\[([^\]]*)\]\((.*)\)$/);
     if (image) {
+      const sizeAttrs = parseMarkdownImageSizeComment(lines[index + 1]);
       content.push({
         type: "image",
-        attrs: { alt: image[1], src: image[2] },
+        attrs: {
+          alt: image[1],
+          src: image[2],
+          ...sizeAttrs,
+        },
       });
-      index += 1;
+      index += sizeAttrs ? 2 : 1;
       continue;
     }
 
@@ -383,13 +396,7 @@ function serializeNode(node, options) {
   }
 
   if (node.type === "mermaidDiagram") {
-    const diagram = [
-      "```mermaid",
-      node.attrs?.code || "",
-      "```",
-    ].join("\n");
-    const scale = normalizeMermaidScale(node.attrs?.scale);
-    return scale === null ? diagram : `<!-- pme-mermaid-scale: ${scale} -->\n${diagram}`;
+    return serializeMermaidDiagramNode(node);
   }
 
   if (node.type === "mindMap") {
@@ -401,11 +408,7 @@ function serializeNode(node, options) {
   }
 
   if (node.type === "svgDiagram") {
-    const scale = normalizeSvgScale(node.attrs?.scale);
-    if (scale === 100) {
-      return node.attrs?.code || "";
-    }
-    return `<div data-type="svg-diagram" data-pme-scale="${scale}">\n${node.attrs?.code || ""}\n</div>`;
+    return serializeSvgDiagramNode(node);
   }
 
   if (node.type === "blockquote") {
@@ -428,15 +431,16 @@ function serializeNode(node, options) {
         ? Math.round(node.attrs.originalWidth * node.attrs.scale / 100)
         : null
     );
-    if (width || node.attrs.scale || node.attrs.originalWidth) {
-      const attrs = [
-        `src="${escapeHtmlAttribute(src)}"`,
-        `alt="${escapeHtmlAttribute(node.attrs.alt || "")}"`,
-        width ? `width="${width}"` : "",
-        node.attrs.scale ? `data-pme-scale="${node.attrs.scale}"` : "",
-        node.attrs.originalWidth ? `data-pme-original-width="${node.attrs.originalWidth}"` : "",
-      ].filter(Boolean);
-      return `<img ${attrs.join(" ")} />`;
+    if (width || node.attrs.scale || node.attrs.originalWidth || node.attrs.textAlign) {
+      return [
+        `![${node.attrs.alt || ""}](${src})`,
+        serializeMarkdownImageSizeComment({
+          width,
+          scale: node.attrs.scale,
+          originalWidth: node.attrs.originalWidth,
+          textAlign: node.attrs.textAlign,
+        }),
+      ].join("\n");
     }
     return `![${node.attrs.alt || ""}](${src})`;
   }
@@ -450,6 +454,7 @@ function serializeNode(node, options) {
       node.attrs.width ? `width="${node.attrs.width}"` : "",
       node.attrs.scale ? `data-pme-scale="${node.attrs.scale}"` : "",
       node.attrs.originalWidth ? `data-pme-original-width="${node.attrs.originalWidth}"` : "",
+      node.attrs.textAlign ? `data-text-align="${escapeHtmlAttribute(node.attrs.textAlign)}"` : "",
       "controls",
     ].filter(Boolean);
     return `<video ${attrs.join(" ")} />`;
@@ -479,51 +484,6 @@ function serializeNode(node, options) {
   }
 
   return "";
-}
-
-function collectSvgBlock(lines, startIndex) {
-  const svgLines = [];
-  let index = startIndex;
-
-  while (index < lines.length) {
-    svgLines.push(lines[index]);
-    if (/<\/svg>\s*$/i.test(lines[index])) {
-      index += 1;
-      break;
-    }
-    index += 1;
-  }
-
-  return { svg: svgLines.join("\n").trim(), nextIndex: index };
-}
-
-function collectSvgDiagramBlock(lines, startIndex) {
-  const blockLines = [];
-  let index = startIndex;
-
-  while (index < lines.length) {
-    blockLines.push(lines[index]);
-    if (/<\/div>\s*$/i.test(lines[index])) {
-      index += 1;
-      break;
-    }
-    index += 1;
-  }
-
-  const block = blockLines.join("\n").trim();
-  const scale = normalizeSvgScale(block.match(/\bdata-pme-scale=["']([^"']+)["']/i)?.[1]);
-  const svg = block.match(/<svg\b[\s\S]*<\/svg>/i)?.[0]?.trim() || "";
-  return { code: svg, scale, nextIndex: index };
-}
-
-function normalizeSvgScale(scale) {
-  const value = Number.parseInt(scale, 10);
-  return [25, 50, 75, 100, 125, 150].includes(value) ? value : 100;
-}
-
-function normalizeMermaidScale(scale) {
-  const value = Number.parseInt(scale, 10);
-  return Number.isFinite(value) ? Math.min(250, Math.max(10, value)) : null;
 }
 
 function getLastSerializableNode(nodes) {
@@ -836,13 +796,46 @@ function parseHtmlImage(line) {
   const width = normalizeImageSize(attrs.width);
   const scale = normalizeImageSize(attrs["data-pme-scale"]);
   const originalWidth = normalizeImageSize(attrs["data-pme-original-width"]);
+  const textAlign = normalizeTextAlign(attrs["data-text-align"] || parseInlineTextAlign(attrs.style));
   return {
     src: attrs.src,
     alt: attrs.alt || "",
     ...(width ? { width } : {}),
     ...(scale ? { scale } : {}),
     ...(originalWidth ? { originalWidth } : {}),
+    ...(textAlign ? { textAlign } : {}),
   };
+}
+
+function parseMarkdownImageSizeComment(line) {
+  const match = line?.match(/^\s*<!--\s*pme-image\s+([^>]+?)\s*-->\s*$/i);
+  if (!match) {
+    return null;
+  }
+  const attrs = {};
+  for (const attr of match[1].matchAll(/([a-zA-Z:-]+)=["']?([^"'\s]+)["']?/g)) {
+    attrs[attr[1]] = attr[2];
+  }
+  const width = normalizeImageSize(attrs.width);
+  const scale = normalizeImageSize(attrs.scale);
+  const originalWidth = normalizeImageSize(attrs.originalWidth);
+  const textAlign = normalizeTextAlign(attrs.align);
+  return {
+    ...(width ? { width } : {}),
+    ...(scale ? { scale } : {}),
+    ...(originalWidth ? { originalWidth } : {}),
+    ...(textAlign ? { textAlign } : {}),
+  };
+}
+
+function serializeMarkdownImageSizeComment({ width, scale, originalWidth, textAlign }) {
+  const attrs = [
+    width ? `width=${width}` : "",
+    scale ? `scale=${scale}` : "",
+    originalWidth ? `originalWidth=${originalWidth}` : "",
+    normalizeTextAlign(textAlign) ? `align=${normalizeTextAlign(textAlign)}` : "",
+  ].filter(Boolean);
+  return `<!-- pme-image ${attrs.join(" ")} -->`;
 }
 
 function parseHtmlVideo(line) {
@@ -862,6 +855,7 @@ function parseHtmlVideo(line) {
   const width = normalizeImageSize(attrs.width);
   const scale = normalizeImageSize(attrs["data-pme-scale"]);
   const originalWidth = normalizeImageSize(attrs["data-pme-original-width"]);
+  const textAlign = normalizeTextAlign(attrs["data-text-align"] || parseInlineTextAlign(attrs.style));
   return {
     src: attrs.src,
     assetSrc: attrs["data-asset-src"] || null,
@@ -869,7 +863,14 @@ function parseHtmlVideo(line) {
     ...(width ? { width } : {}),
     ...(scale ? { scale } : {}),
     ...(originalWidth ? { originalWidth } : {}),
+    ...(textAlign ? { textAlign } : {}),
   };
+}
+
+function parseInlineTextAlign(style = "") {
+  return style.split(";")
+    .map((part) => part.trim().split(":").map((value) => value.trim()))
+    .find(([property]) => property?.toLowerCase() === "text-align")?.[1];
 }
 
 function normalizeImageSize(value) {
@@ -1000,7 +1001,6 @@ function parseInline(text, footnotes = {}) {
     if (match[2]) {
       nodes.push({ type: "footnote", attrs: { id: match[2], text: footnotes[match[2]] || "" } });
     } else if (match[3]) {
-      console.log("DEBUG: parseInline found link match:", match[0], ", text:", match[3], ", href:", match[4]);
       nodes.push(linkedText(match[3], match[4]));
     } else if (match[5]) {
       nodes.push(markedText(match[5], "bold"));
@@ -1096,7 +1096,6 @@ function codeText(text, language = "plaintext") {
 }
 
 function linkedText(text, href) {
-  console.log("DEBUG: linkedText called, text:", text, ", href:", href);
   return { type: "text", text, marks: [{ type: "link", attrs: { href } }] };
 }
 

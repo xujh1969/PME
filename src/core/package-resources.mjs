@@ -42,6 +42,28 @@ export function normalizeDocumentResourcePath(resourcePath, basePath) {
   return drive ? drive + "/" + path : path;
 }
 
+export function resolvePackageResourcePath(path, sourcePath) {
+  if (/^(https?:|data:|blob:)/i.test(path)) {
+    return path;
+  }
+  if (isLocalAbsolutePath(path) || !sourcePath) {
+    return canonicalPath(path);
+  }
+  return canonicalPath(normalizeDocumentResourcePath(path, canonicalPath(sourcePath)));
+}
+
+export function preserveRemotePackageResource(pathMappings, resolvedSource, originalSrc, previewSrc) {
+  if (!/^https?:\/\//i.test(resolvedSource)) {
+    return false;
+  }
+  pathMappings.set(resolvedSource, resolvedSource);
+  pathMappings.set(originalSrc, resolvedSource);
+  if (previewSrc && previewSrc !== originalSrc) {
+    pathMappings.set(previewSrc, resolvedSource);
+  }
+  return true;
+}
+
 export function buildPackagedImageName(source, mimeType, index) {
   const extension = getPackagedImageExtension(source, mimeType);
   const baseName = getPackagedImageBaseName(source) || `image${String(index).padStart(3, "0")}`;
@@ -52,6 +74,7 @@ export async function packageImageNodes(imageNodes, loadImageResource) {
   const entries = {};
   const missing = [];
   const sourceToAsset = new Map();
+  const remoteFailures = new Set();
   let imageIndex = 1;
 
   for (const node of imageNodes) {
@@ -64,6 +87,11 @@ export async function packageImageNodes(imageNodes, loadImageResource) {
       node.attrs.src = sourceToAsset.get(source);
       continue;
     }
+    if (remoteFailures.has(source)) {
+      node.attrs.src = source;
+      node.attrs.assetSrc = source;
+      continue;
+    }
 
     try {
       const blob = await loadImageResource(source);
@@ -74,6 +102,14 @@ export async function packageImageNodes(imageNodes, loadImageResource) {
       node.attrs.assetSrc = assetPath;
       node.attrs.src = assetPath;
     } catch {
+      // 远程资源下载失败：静默保留原网络地址（不改写、不计入缺失），
+      // 打开文件后由阅读方联网加载。
+      if (/^https?:\/\//i.test(source)) {
+        remoteFailures.add(source);
+        node.attrs.src = source;
+        node.attrs.assetSrc = source;
+        continue;
+      }
       missing.push(source);
     }
   }
@@ -105,6 +141,7 @@ export async function packageVideoNodes(videoNodes, loadResource) {
   const entries = {};
   const missing = [];
   const sourceToAsset = new Map();
+  const remoteFailures = new Set();
   let videoIndex = 1;
 
   for (const node of videoNodes) {
@@ -117,6 +154,11 @@ export async function packageVideoNodes(videoNodes, loadResource) {
       node.attrs.src = sourceToAsset.get(source);
       continue;
     }
+    if (remoteFailures.has(source)) {
+      node.attrs.src = source;
+      node.attrs.assetSrc = source;
+      continue;
+    }
 
     try {
       const blob = await loadResource(source);
@@ -127,6 +169,12 @@ export async function packageVideoNodes(videoNodes, loadResource) {
       node.attrs.assetSrc = assetPath;
       node.attrs.src = assetPath;
     } catch {
+      if (/^https?:\/\//i.test(source)) {
+        remoteFailures.add(source);
+        node.attrs.src = source;
+        node.attrs.assetSrc = source;
+        continue;
+      }
       missing.push(source);
     }
   }
@@ -190,4 +238,17 @@ export function getPackagedImageExtension(source, mimeType = "") {
 
 function getFileName(path) {
   return path.split(/[\\/]/).filter(Boolean).at(-1) || "";
+}
+
+function canonicalPath(path) {
+  const normalized = String(path).replaceAll("\\", "/");
+  const prefix = normalized.match(/^[a-zA-Z]:/)?.[0] || (normalized.startsWith("/") ? "/" : "");
+  const body = prefix === "/" ? normalized.slice(1) : normalized.slice(prefix.length);
+  const parts = [];
+  for (const part of body.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return `${prefix}${prefix && prefix !== "/" ? "/" : ""}${parts.join("/")}`;
 }

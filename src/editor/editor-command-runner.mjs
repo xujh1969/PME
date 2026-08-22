@@ -28,11 +28,17 @@ export function runEditorCommand(command, context) {
   } else if (command === "paragraph") {
     chain.setParagraph().run();
   } else if (command === "align-left") {
-    chain.setTextAlign("left").run();
+    if (!alignSelectedMediaNode(editor, "left", context)) {
+      chain.setTextAlign("left").run();
+    }
   } else if (command === "align-center") {
-    chain.setTextAlign("center").run();
+    if (!alignSelectedMediaNode(editor, "center", context)) {
+      chain.setTextAlign("center").run();
+    }
   } else if (command === "align-right") {
-    chain.setTextAlign("right").run();
+    if (!alignSelectedMediaNode(editor, "right", context)) {
+      chain.setTextAlign("right").run();
+    }
   } else if (command === "align-justify") {
     chain.setTextAlign("justify").run();
   } else if (command === "indent-more") {
@@ -206,6 +212,29 @@ export function runEditorCommand(command, context) {
       editor.view.dispatch(tr);
     }
   }
+}
+
+function alignSelectedMediaNode(editor, textAlign, context = {}) {
+  const { selection } = editor.state;
+  const selectionNode = selection?.node;
+  const pos = ["image", "video"].includes(selectionNode?.type?.name)
+    ? selection.from
+    : context.getSelectedMediaNodePosition?.();
+  if (!Number.isInteger(pos)) {
+    return false;
+  }
+
+  const node = editor.state.doc?.nodeAt?.(pos) || selectionNode;
+  if (!node || !["image", "video"].includes(node.type?.name)) {
+    return false;
+  }
+
+  const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
+    ...node.attrs,
+    textAlign,
+  });
+  editor.view.dispatch(tr);
+  return true;
 }
 
 function toggleInlineCode(editor, chain) {

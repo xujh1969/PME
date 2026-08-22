@@ -36,6 +36,38 @@ function createEditorStub(options = {}) {
   };
 }
 
+function createSelectedNodeEditorStub(nodeType) {
+  const calls = [];
+  return {
+    calls,
+    chain: () => ({
+      focus() {
+        calls.push(["focus"]);
+        return this;
+      },
+      setTextAlign(value) {
+        calls.push(["setTextAlign", value]);
+        return this;
+      },
+      run() {
+        calls.push(["run"]);
+        return true;
+      },
+    }),
+    getAttributes: () => ({}),
+    isActive: () => false,
+    state: {
+      selection: {
+        node: { type: { name: nodeType }, attrs: { src: `${nodeType}.png` } },
+        from: 7,
+      },
+    },
+    view: {
+      dispatch: (tr) => calls.push(["dispatch", tr]),
+    },
+  };
+}
+
 test("runs source view command without requiring an editor", () => {
   const calls = [];
 
@@ -87,6 +119,54 @@ test("toggles inline code for selected text", () => {
     ["focus"],
     ["toggleCode", { language: "plaintext" }],
     ["run"],
+  ]);
+});
+
+test("aligns selected image and video nodes through node attributes", () => {
+  for (const nodeType of ["image", "video"]) {
+    const editor = createSelectedNodeEditorStub(nodeType);
+    editor.state.tr = {
+      setNodeMarkup(pos, _type, attrs) {
+        editor.calls.push(["setNodeMarkup", pos, attrs]);
+        return { docChanged: true };
+      },
+    };
+
+    runEditorCommand("align-right", { editor });
+
+    assert.deepEqual(editor.calls, [
+      ["focus"],
+      ["setNodeMarkup", 7, { src: `${nodeType}.png`, textAlign: "right" }],
+      ["dispatch", { docChanged: true }],
+    ]);
+  }
+});
+
+test("aligns the last selected media node when toolbar focus clears node selection", () => {
+  const editor = createEditorStub();
+  editor.state.selection = { from: 1, to: 1, empty: true };
+  editor.state.doc = {
+    nodeAt(pos) {
+      return pos === 12 ? { type: { name: "image" }, attrs: { src: "image.png" } } : null;
+    },
+  };
+  editor.state.tr = {
+    setNodeMarkup(pos, _type, attrs) {
+      editor.calls.push(["setNodeMarkup", pos, attrs]);
+      return { docChanged: true };
+    },
+  };
+  editor.view.dispatch = (tr) => editor.calls.push(["dispatch", tr]);
+
+  runEditorCommand("align-center", {
+    editor,
+    getSelectedMediaNodePosition: () => 12,
+  });
+
+  assert.deepEqual(editor.calls, [
+    ["focus"],
+    ["setNodeMarkup", 12, { src: "image.png", textAlign: "center" }],
+    ["dispatch", { docChanged: true }],
   ]);
 });
 

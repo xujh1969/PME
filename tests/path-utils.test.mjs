@@ -5,6 +5,7 @@ import {
   computeRelativePath,
   fileName,
   getSavedMarkdownWorkspacePath,
+  getSelectedDocumentAbsolutePath,
 } from "../src/core/path-utils.mjs";
 
 test("extracts a slash-separated file name", () => {
@@ -36,4 +37,13 @@ test("normalizes saved markdown paths to workspace markdown file names", () => {
 test("keeps unchanged saved markdown paths from being adopted again", () => {
   assert.equal(getSavedMarkdownWorkspacePath("Draft.md", "Draft.md"), "");
   assert.equal(getSavedMarkdownWorkspacePath("", "Draft.md"), "");
+});
+
+test("resolves selected document absolute paths for exports and local links", () => {
+  assert.equal(getSelectedDocumentAbsolutePath("C:\\Users\\A\\Notes.md"), "C:/Users/A/Notes.md");
+  assert.equal(
+    getSelectedDocumentAbsolutePath("docs/Notes.md", { rootPath: "C:\\Users\\A\\Project" }),
+    "C:/Users/A/Project/docs/Notes.md",
+  );
+  assert.equal(getSelectedDocumentAbsolutePath("docs/Notes.md"), "docs/Notes.md");
 });

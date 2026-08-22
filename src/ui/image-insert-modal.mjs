@@ -22,8 +22,10 @@ export function openImageInsertModal() {
             </div>
             <div class="image-modal__section image-modal__section--url">
               <h3>网络图片</h3>
-              <input data-image-url placeholder="https://example.com/image.png" />
-              <button data-image-url-select>选择链接</button>
+              <div class="image-modal__url-row">
+                <input data-image-url placeholder="https://example.com/image.png" />
+                <button data-image-url-select>选择链接</button>
+              </div>
             </div>
           </div>
           <aside class="image-modal__preview" aria-live="polite">

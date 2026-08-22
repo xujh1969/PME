@@ -74,6 +74,21 @@ test("uses configured fonts for Word text and code", async () => {
   assert.equal(xml.includes('w:ascii="JetBrains Mono"'), true);
 });
 
+test("exports span text colors and mark background colors to Word", async () => {
+  const doc = parseMarkdown([
+    '<span style="color: #dc2626">红色文本</span>',
+    "",
+    '<mark style="background-color: #fef08a; color: inherit;">黄色高亮</mark>',
+  ].join("\n"));
+
+  const xml = await getDocumentXml(await buildWordDocumentBlob({ doc, title: "" }));
+
+  assert.equal(xml.includes('<w:color w:val="DC2626"/>'), true);
+  assert.equal(xml.includes('<w:shd w:fill="FEF08A" w:val="clear"/>'), true);
+  assert.equal(xml.includes("红色文本"), true);
+  assert.equal(xml.includes("黄色高亮"), true);
+});
+
 test("does not add the Markdown file name as a Word title", () => {
   const exportFunction = appSource.match(/async function exportCurrentDocumentAsWord\(\)[\s\S]+?async function renderSvgWordImage/)?.[0] || "";
 

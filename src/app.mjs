@@ -109,12 +109,19 @@ import {
   isLocalAbsolutePath,
 } from "./core/package-resources.mjs";
 import { buildPdfExportHtml, sanitizePdfFileName } from "./core/pdf-export.mjs";
-import { fileName, getSavedMarkdownWorkspacePath } from "./core/path-utils.mjs";
+import { findNearestAnchorIndex, restoreScrollRatioWhenReady } from "./core/scroll-position.mjs";
+import {
+  fileName,
+  getSavedMarkdownWorkspacePath,
+  getSelectedDocumentAbsolutePath as resolveSelectedDocumentAbsolutePath,
+} from "./core/path-utils.mjs";
 import { buildMarkdownPackage, getMarkdownPackageFileName } from "./core/markdown-package.mjs";
 import { buildHtmlPackage, getHtmlPackageFileName } from "./core/html-package.mjs";
 import { buildWordDocumentBlob, getWordExportFileName, renderMindMapToSvgImage } from "./core/word-export.mjs";
 import { collectLocalMarkdownLinkTargets } from "./core/linked-markdown-package.mjs";
-import { loadImageResource } from "./core/image-resource-loader.mjs";
+import { escapeSvgText, formatMathText } from "./core/math-export-text.mjs";
+import { renderMathImageDescriptor } from "./core/math-word-image.mjs";
+import { renderMathOmml } from "./core/math-omml.mjs";
 import { hydrateDocumentMapLocalImages, hydrateLocalImagePreviews } from "./core/local-image-preview.mjs";
 import {
   getSourceText as getSourceDocumentText,
@@ -156,13 +163,22 @@ import { resolveLocalMarkdownLink } from "./editor/document-link.mjs";
 import { openPdfExportOptionsModal } from "./ui/pdf-export-modal.mjs";
 import {
   blobToDataUrl,
-  downloadBlob,
   getPrintableDocumentHtml,
   loadLocalImageResource,
   printPdfHtml,
   waitForMilliseconds,
   waitForNextFrame,
 } from "./export/export-runtime.mjs";
+import {
+  saveBlobExport as saveBlobExportWithAdapter,
+  savePdfHtmlWithTauri as savePdfHtmlWithTauriDialog,
+  saveTextExport as saveTextExportWithAdapter,
+} from "./export/export-savers.mjs";
+import {
+  confirmMissingPackageResources,
+  showPackageSavedMessage,
+} from "./export/export-package-ui.mjs";
+import { createExportResourceLoader } from "./export/export-resource-loader.mjs";
 import {
   openEmojiPicker,
   openHighlightColorPicker,
@@ -171,6 +187,7 @@ import {
 } from "./ui/editor-popovers.mjs";
 import {
   openConfirmModal,
+  openImagePropertiesModal,
   openImageSizeModal,
   openMessageModal,
   openMermaidAiModal,
@@ -314,6 +331,7 @@ const state = {
   showStatusbar: true,
   editorZoom: 1,
   documentScrollPositions: {},
+  lastMediaSelection: null,
 };
 
 const app = document.querySelector("#app");
@@ -410,11 +428,13 @@ function render(options = {}) {
   requestAnimationFrame(() => document.body.classList.remove("is-booting"));
   renderIcons();
   bindEvents();
-  mountEditor();
+  mountEditor({ autoFocus: options.autoFocus !== false });
   refreshToolbarState();
   updateFindState(state.searchQuery, true);
-  restoreSelectedDocumentScrollPosition();
-  if (state.screen !== "welcome") {
+  if (options.restoreScroll !== false) {
+    restoreSelectedDocumentScrollPosition();
+  }
+  if (state.screen !== "welcome" && options.restoreScroll !== false) {
     setTimeout(() => {
       editor?.view?.dom?.focus();
       restoreSelectedDocumentScrollPosition();
@@ -429,12 +449,27 @@ function saveSelectedDocumentScrollPosition() {
 
   const editorScroll = document.querySelector("article.editor");
   const sourceEditor = document.querySelector(".source-editor");
+  const sourceScroll = getSourceScrollContainer(sourceEditor);
   state.documentScrollPositions[state.selectedPath] = {
     editorTop: editorScroll?.scrollTop || 0,
     editorLeft: editorScroll?.scrollLeft || 0,
-    sourceTop: sourceEditor?.scrollTop || 0,
-    sourceLeft: sourceEditor?.scrollLeft || 0,
+    sourceTop: sourceScroll?.scrollTop || 0,
+    sourceLeft: sourceScroll?.scrollLeft || 0,
   };
+}
+
+function getSourceScrollContainer(sourceEditor) {
+  return sourceEditor;
+}
+
+function syncActiveSourceEditorDraft() {
+  if (!state.selectedPath || state.editorMode !== "source") {
+    return;
+  }
+  const sourceEditor = document.querySelector(".source-editor");
+  if (sourceEditor) {
+    state.sourceDrafts[state.selectedPath] = sourceEditor.value;
+  }
 }
 
 function restoreSelectedDocumentScrollPosition() {
@@ -456,8 +491,9 @@ function restoreSelectedDocumentScrollPosition() {
 
     const sourceEditor = document.querySelector(".source-editor");
     if (sourceEditor) {
-      sourceEditor.scrollTop = position.sourceTop || 0;
-      sourceEditor.scrollLeft = position.sourceLeft || 0;
+      const sourceScroll = getSourceScrollContainer(sourceEditor);
+      sourceScroll.scrollTop = position.sourceTop || 0;
+      sourceScroll.scrollLeft = position.sourceLeft || 0;
     }
   });
 }
@@ -471,7 +507,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.5</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.6</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -1191,6 +1227,7 @@ function bindEvents() {
   document.querySelector("#tiptapEditor")?.addEventListener("click", handleMermaidClick, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("click", handleSvgClick, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("click", handleImageClick, { capture: true });
+  document.querySelector("#tiptapEditor")?.addEventListener("click", handleVideoClick, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("dblclick", handleMathDoubleClick, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("dblclick", handleMermaidDoubleClick, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("dblclick", handleSvgDoubleClick, { capture: true });
@@ -1731,6 +1768,9 @@ function handleSourceTab(event) {
 }
 
 function getSourceText(path) {
+  if (path === state.selectedPath) {
+    syncActiveSourceEditorDraft();
+  }
   return getSourceDocumentText(path, {
     documents: state.documents,
     sourceDrafts: state.sourceDrafts,
@@ -1748,6 +1788,8 @@ async function toggleSourceView() {
     : (rootPath ? `${rootPath.replace(/\\/g, "/").replace(/\/$/, "")}/${state.selectedPath}` : state.selectedPath);
 
   if (state.editorMode === "source") {
+    const sourceHeadingIndex = getSourceHeadingIndexAtViewport();
+    const sourceScrollRatio = getSourceScrollRatio();
     const markdown = getSourceText(state.selectedPath);
     const parsed = hydrateImagePreviews(parseMarkdown(markdown), state.files, {
       basePath: fullBasePath,
@@ -1756,10 +1798,14 @@ async function toggleSourceView() {
       ? await hydrateLocalImagePreviews(parsed, loadLocalImageResource, { basePath: fullBasePath })
       : parsed;
     state.editorMode = "visual";
-    render();
+    render({ saveScroll: false, restoreScroll: false, autoFocus: false });
+    restoreVisualPositionAfterModeSwitch(sourceHeadingIndex, sourceScrollRatio);
     return;
   }
 
+  saveSelectedDocumentScrollPosition();
+  const visualHeadingIndex = getVisualHeadingIndexAtViewport() ?? getVisualHeadingIndexAtSelection();
+  const visualScrollRatio = getVisualScrollRatio();
   if (editor) {
     flushMindMapEdits(editor.view.dom);
     state.documents[state.selectedPath] = editor.getJSON();
@@ -1770,20 +1816,215 @@ async function toggleSourceView() {
   });
   state.sourceDrafts[state.selectedPath] = serialized;
   state.editorMode = "source";
-  render();
+  render({ saveScroll: false, restoreScroll: false, autoFocus: false });
+  restoreSourcePositionAfterModeSwitch(visualHeadingIndex, visualScrollRatio);
+}
+
+function getVisualHeadingIndexAtSelection() {
+  if (!editor) {
+    return null;
+  }
+  const selectionPos = editor.state.selection?.from ?? 0;
+  return getVisualHeadingIndexBeforePos(selectionPos);
+}
+
+function getVisualHeadingIndexAtViewport() {
+  const editorScroll = document.querySelector("article.editor");
+  if (!editor || !editorScroll) {
+    return null;
+  }
+  const headingEls = [...editor.view.dom.querySelectorAll("h1, h2, h3, h4, h5, h6")];
+  if (!headingEls.length) {
+    return null;
+  }
+  const editorRect = editorScroll.getBoundingClientRect();
+  const viewportAnchor = editorRect.top + editorScroll.clientHeight / 3;
+  const headingAnchors = headingEls.map((heading) => {
+    const rect = heading.getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  });
+  return findNearestAnchorIndex(headingAnchors, viewportAnchor);
+}
+
+function getVisualHeadingIndexBeforePos(selectionPos) {
+  let headingIndex = -1;
+  let currentHeadingIndex = null;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name !== "heading") {
+      return;
+    }
+    headingIndex += 1;
+    if (pos <= selectionPos) {
+      currentHeadingIndex = headingIndex;
+    }
+  });
+  return currentHeadingIndex;
+}
+
+function getVisualScrollRatio() {
+  const editorScroll = document.querySelector("article.editor");
+  if (!editorScroll) {
+    return 0;
+  }
+  const maxScroll = Math.max(1, editorScroll.scrollHeight - editorScroll.clientHeight);
+  return editorScroll.scrollTop / maxScroll;
+}
+
+function getSourceHeadingIndexAtViewport() {
+  const sourceEditor = document.querySelector(".source-editor");
+  if (!sourceEditor) {
+    return null;
+  }
+  const headingAnchors = measureSourceHeadingAnchors(sourceEditor);
+  const viewportAnchor = sourceEditor.scrollTop + sourceEditor.clientHeight / 3;
+  return findNearestAnchorIndex(
+    headingAnchors.map((heading) => heading.top),
+    viewportAnchor,
+  );
+}
+
+function measureSourceHeadingAnchors(sourceEditor) {
+  const headings = [];
+  const headingPattern = /^(#{1,6})[ \t]+(.+)$/gm;
+  let match = headingPattern.exec(sourceEditor.value);
+  while (match) {
+    headings.push({ from: match.index, to: match.index + match[0].length });
+    match = headingPattern.exec(sourceEditor.value);
+  }
+  if (!headings.length) {
+    return [];
+  }
+
+  const style = getComputedStyle(sourceEditor);
+  const mirror = document.createElement("div");
+  Object.assign(mirror.style, {
+    position: "fixed",
+    left: "-100000px",
+    top: "0",
+    width: `${sourceEditor.clientWidth}px`,
+    minHeight: "0",
+    margin: "0",
+    padding: style.padding,
+    border: "0",
+    boxSizing: "border-box",
+    visibility: "hidden",
+    pointerEvents: "none",
+    whiteSpace: "pre-wrap",
+    overflowWrap: style.overflowWrap,
+    wordBreak: style.wordBreak,
+    tabSize: style.tabSize,
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontStyle: style.fontStyle,
+    fontWeight: style.fontWeight,
+    lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing,
+  });
+
+  const markers = [];
+  let offset = 0;
+  headings.forEach((heading) => {
+    mirror.append(document.createTextNode(sourceEditor.value.slice(offset, heading.from)));
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.append(marker);
+    markers.push(marker);
+    offset = heading.from;
+  });
+  mirror.append(document.createTextNode(sourceEditor.value.slice(offset)));
+  document.body.append(mirror);
+  const measured = headings.map((heading, index) => ({
+    ...heading,
+    top: markers[index].offsetTop,
+  }));
+  mirror.remove();
+  return measured;
+}
+
+function getSourceScrollRatio() {
+  const sourceEditor = document.querySelector(".source-editor");
+  if (!sourceEditor) {
+    return 0;
+  }
+  const sourceScroll = getSourceScrollContainer(sourceEditor);
+  const maxScroll = Math.max(1, sourceScroll.scrollHeight - sourceScroll.clientHeight);
+  return sourceScroll.scrollTop / maxScroll;
+}
+
+function restoreSourcePositionAfterModeSwitch(headingIndex, fallbackRatio) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (headingIndex !== null) {
+      navigateToSourceHeading(headingIndex);
+      return;
+    }
+    const sourceEditor = document.querySelector(".source-editor");
+    if (sourceEditor) {
+      const sourceScroll = getSourceScrollContainer(sourceEditor);
+      const maxScroll = Math.max(0, sourceScroll.scrollHeight - sourceScroll.clientHeight);
+      sourceScroll.scrollTop = Math.round(maxScroll * (fallbackRatio || 0));
+      saveSelectedDocumentScrollPosition();
+    }
+  }));
+}
+
+function restoreVisualPositionAfterModeSwitch(headingIndex, fallbackRatio) {
+  const editorScroll = document.querySelector("article.editor");
+  if (headingIndex !== null) {
+    let attemptsLeft = 30;
+    const restoreHeading = () => requestAnimationFrame(() => {
+      if (scrollVisualEditorToHeading(headingIndex)) {
+        saveSelectedDocumentScrollPosition();
+        return;
+      }
+      attemptsLeft -= 1;
+      if (attemptsLeft > 0) {
+        restoreHeading();
+        return;
+      }
+      restoreScrollRatioWhenReady(
+        editorScroll,
+        fallbackRatio,
+        requestAnimationFrame,
+        30,
+        saveSelectedDocumentScrollPosition,
+      );
+    });
+    restoreHeading();
+    return;
+  }
+  restoreScrollRatioWhenReady(
+    editorScroll,
+    fallbackRatio,
+    requestAnimationFrame,
+    30,
+    saveSelectedDocumentScrollPosition,
+  );
+}
+
+function scrollVisualEditorToHeading(index) {
+  const editorScroll = document.querySelector("article.editor");
+  const heading = editor?.view.dom.querySelectorAll("h1, h2, h3, h4, h5, h6")[index];
+  if (!editorScroll || !heading) {
+    return false;
+  }
+
+  const editorRect = editorScroll.getBoundingClientRect();
+  const headingRect = heading.getBoundingClientRect();
+  editorScroll.scrollTop = Math.max(
+    0,
+    editorScroll.scrollTop
+      + headingRect.top
+      - editorRect.top
+      - editorScroll.clientHeight / 3
+      + headingRect.height / 2,
+  );
+  return true;
 }
 
 async function handleDocumentLinkClick(event) {
-  console.log("DEBUG: handleDocumentLinkClick fired");
   const anchor = event.target.closest?.("a[href]");
-  console.log("DEBUG: anchor:", anchor);
-  console.log("DEBUG: anchor href:", anchor?.getAttribute("href"));
-  
-  const currentPath = getSelectedDocumentAbsolutePath();
-  console.log("DEBUG: current document path:", currentPath);
   
   const path = getLocalMarkdownLinkPathFromEvent(event);
-  console.log("DEBUG: resolved path:", path);
 
   if (anchor) {
     claimDocumentLinkEvent(event);
@@ -2866,9 +3107,20 @@ function runEditorCommand(command) {
     insertMarkdownLink,
     insertParagraphAroundSelection,
     insertFootnote,
+    getSelectedMediaNodePosition,
     requestAnimationFrame,
     createDetailsBlock,
   });
+}
+
+function getSelectedMediaNodePosition() {
+  const selection = editor?.state.selection;
+  if (selection instanceof NodeSelection && ["image", "video"].includes(selection.node.type.name)) {
+    return selection.from;
+  }
+  const pos = state.lastMediaSelection?.pos;
+  const node = Number.isInteger(pos) ? editor?.state.doc.nodeAt(pos) : null;
+  return node && node.type.name === state.lastMediaSelection?.type ? pos : null;
 }
 
 async function insertMarkdownLink() {
@@ -3032,24 +3284,23 @@ function navigateToSourceHeading(index) {
     return;
   }
 
-  const headingOffsets = [];
-  const headingPattern = /^(#{1,6})\s+(.+)$/gm;
-  let match = headingPattern.exec(sourceEditor.value);
-  while (match) {
-    headingOffsets.push({ from: match.index, to: match.index + match[0].length });
-    match = headingPattern.exec(sourceEditor.value);
-  }
-
-  const target = headingOffsets[index];
+  const target = measureSourceHeadingAnchors(sourceEditor)[index];
   if (!target) {
     return;
   }
 
-  sourceEditor.focus();
+  sourceEditor.focus({ preventScroll: true });
   sourceEditor.setSelectionRange(target.from, target.to);
+  scrollSourceEditorToHeading(sourceEditor, target);
+  saveSelectedDocumentScrollPosition();
 }
 
-function mountEditor() {
+function scrollSourceEditorToHeading(sourceEditor, target) {
+  const sourceScroll = getSourceScrollContainer(sourceEditor);
+  sourceScroll.scrollTop = Math.max(0, target.top - sourceEditor.clientHeight / 3);
+}
+
+function mountEditor({ autoFocus = true } = {}) {
   const element = document.querySelector("#tiptapEditor");
   if (!element || !state.selectedPath || state.editorMode === "source") {
     return;
@@ -3119,9 +3370,11 @@ function mountEditor() {
   renderBubbleMenu();
   renderIcons();
   setupFileDragAndDrop();
-  setTimeout(() => {
-    editor?.view?.dom?.focus();
-  }, 200);
+  if (autoFocus) {
+    setTimeout(() => {
+      editor?.view?.dom?.focus({ preventScroll: true });
+    }, 200);
+  }
   } catch (error) {
     element.innerHTML = '<div style="padding: 20px; color: red;">编辑器初始化失败: '
       + escapeHtml(error.message)
@@ -4032,11 +4285,12 @@ async function editSvgNode(node, pos) {
 }
 
 function handleImageClick(event) {
-  if (!editor || event.target.tagName !== "IMG") {
+  const imageElement = getImageElementAtEvent(event);
+  if (!editor || !imageElement) {
     return;
   }
 
-  const pos = findImageNodePosition(event.target);
+  const pos = findImageNodePosition(imageElement);
   const node = pos === null ? null : editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "image") {
     return;
@@ -4044,15 +4298,34 @@ function handleImageClick(event) {
 
   event.preventDefault();
   event.stopPropagation();
+  state.lastMediaSelection = { type: "image", pos };
+  selectEditorNode(pos);
+}
+
+function handleVideoClick(event) {
+  if (!editor || event.target?.tagName !== "VIDEO") {
+    return;
+  }
+
+  const pos = findVideoNodePosition(event.target);
+  const node = pos === null ? null : editor.state.doc.nodeAt(pos);
+  if (!node || node.type.name !== "video") {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+  state.lastMediaSelection = { type: "video", pos };
   selectEditorNode(pos);
 }
 
 function handleImageDoubleClick(event) {
-  if (!editor || event.target.tagName !== "IMG") {
+  const imageElement = getImageElementAtEvent(event);
+  if (!editor || !imageElement) {
     return;
   }
 
-  const pos = findImageNodePosition(event.target);
+  const pos = findImageNodePosition(imageElement);
   const node = pos === null ? null : editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "image") {
     return;
@@ -4060,7 +4333,7 @@ function handleImageDoubleClick(event) {
 
   event.preventDefault();
   event.stopPropagation();
-  editImageSize(node, pos, event.target);
+  editImageSize(node, pos, imageElement);
 }
 
 function handleVideoDoubleClick(event) {
@@ -4076,6 +4349,11 @@ function handleVideoDoubleClick(event) {
 }
 
 function findImageNodePosition(imageElement) {
+  const domPosition = findImageNodePositionFromDom(imageElement);
+  if (domPosition !== null) {
+    return domPosition;
+  }
+
   const images = [...document.querySelectorAll("#tiptapEditor .ProseMirror img")];
   const targetIndex = images.indexOf(imageElement);
   if (targetIndex < 0) {
@@ -4098,16 +4376,103 @@ function findImageNodePosition(imageElement) {
   return position;
 }
 
+function findVideoNodePosition(videoElement) {
+  const domPosition = findVideoNodePositionFromDom(videoElement);
+  if (domPosition !== null) {
+    return domPosition;
+  }
+
+  const videos = [...document.querySelectorAll("#tiptapEditor .ProseMirror .video-node video")];
+  const targetIndex = videos.indexOf(videoElement);
+  if (targetIndex < 0) {
+    return null;
+  }
+
+  let currentIndex = -1;
+  let position = null;
+  editor.state.doc.descendants((node, candidate) => {
+    if (node.type.name !== "video") {
+      return;
+    }
+
+    currentIndex += 1;
+    if (currentIndex === targetIndex) {
+      position = candidate;
+      return false;
+    }
+  });
+  return position;
+}
+
+function findVideoNodePositionFromDom(videoElement) {
+  if (!editor?.view || !videoElement) {
+    return null;
+  }
+  try {
+    const wrapper = videoElement.closest?.(".video-node") || videoElement;
+    const pos = editor.view.posAtDOM(wrapper, 0);
+    const candidates = [pos, pos - 1, pos + 1, pos - 2, pos + 2].filter((candidate) => candidate >= 0);
+    for (const candidate of candidates) {
+      const node = editor.state.doc.nodeAt(candidate);
+      if (node?.type?.name === "video") {
+        return candidate;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function findImageNodePositionFromDom(imageElement) {
+  if (!editor?.view || !imageElement) {
+    return null;
+  }
+  try {
+    const pos = editor.view.posAtDOM(imageElement, 0);
+    const candidates = [pos, pos - 1, pos + 1].filter((candidate) => candidate >= 0);
+    for (const candidate of candidates) {
+      const node = editor.state.doc.nodeAt(candidate);
+      if (node?.type?.name === "image") {
+        return candidate;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getImageElementAtEvent(event) {
+  if (event.target?.tagName === "IMG") {
+    return event.target;
+  }
+  const closestImage = event.target?.closest?.("img");
+  if (closestImage) {
+    return closestImage;
+  }
+  const pointedElement = document.elementFromPoint?.(event.clientX, event.clientY);
+  if (pointedElement?.tagName === "IMG") {
+    return pointedElement;
+  }
+  return pointedElement?.closest?.("img") || null;
+}
+
 async function editImageSize(node, pos, imageElement = null) {
   const originalWidth = node.attrs.originalWidth || imageElement?.naturalWidth || node.attrs.width || null;
   const currentScale = node.attrs.scale || (
     node.attrs.width && originalWidth ? Math.round(node.attrs.width / originalWidth * 100) : null
   );
-  const scale = await openImageSizeModal(currentScale || "");
-  if (scale === undefined) {
+  const currentSource = node.attrs.assetSrc || node.attrs.src || "";
+  const result = await openImagePropertiesModal({
+    src: currentSource,
+    scale: currentScale || "",
+  });
+  if (result === undefined) {
     return;
   }
 
+  const nextSource = result.src || currentSource;
   editor.chain().focus().command(({ tr }) => {
     const nextAttrs = {
       ...node.attrs,
@@ -4115,10 +4480,14 @@ async function editImageSize(node, pos, imageElement = null) {
       scale: null,
       originalWidth: null,
     };
-    if (scale && originalWidth) {
-      nextAttrs.scale = scale;
+    if (nextSource !== currentSource) {
+      nextAttrs.src = nextSource;
+      nextAttrs.assetSrc = null;
+    }
+    if (result.scale && originalWidth) {
+      nextAttrs.scale = result.scale;
       nextAttrs.originalWidth = originalWidth;
-      nextAttrs.width = getScaledImageWidth(scale, originalWidth);
+      nextAttrs.width = getScaledImageWidth(result.scale, originalWidth);
     }
     tr.setNodeMarkup(pos, undefined, {
       ...nextAttrs,
@@ -4391,6 +4760,7 @@ async function packageCurrentDocument() {
   }
 
   const closeWait = openWaitModal({ title: "打包中", message: "正在收集资源并打包，请稍候..." });
+  const exportResourceLoader = createCurrentExportResourceLoader();
   try {
     const packageResult = await buildMarkdownPackage({
     doc,
@@ -4403,21 +4773,14 @@ async function packageCurrentDocument() {
       if (!adapter.readTextFilePath) throw new Error("Local Markdown loading is unavailable.");
       return adapter.readTextFilePath(path);
     },
-    loadImageResource: (source) => loadImageResource(source, {
-      files: state.files,
-      isTauri: isTauriRuntime(),
-      loadLocalImageResource,
-      selectedPath: state.selectedPath,
-    }),
+    loadImageResource: exportResourceLoader,
   });
   if (packageResult.missing.length) {
-    const shouldContinue = await openConfirmModal({
-      title: "部分资源无法收集",
-      message: "有 " + packageResult.missing.length + " 个文档或图片资源无法读取。是否继续生成 ZIP？\n\n"
-        + packageResult.missing.slice(0, 5).join("\n"),
-      confirmLabel: "继续生成",
-      cancelLabel: "取消",
-    });
+    const shouldContinue = await confirmMissingPackageResources(
+      openConfirmModal,
+      packageResult.missing,
+      "文档或图片资源",
+    );
     if (!shouldContinue) {
       return;
     }
@@ -4427,9 +4790,7 @@ async function packageCurrentDocument() {
       getMarkdownPackageFileName(markdownName),
       packageResult.blob,
     );
-    if (savedPath) {
-      await openMessageModal({ title: "打包完成", message: "ZIP 已保存到：\n" + savedPath });
-    }
+    await showPackageSavedMessage(openMessageModal, "ZIP", savedPath);
   } finally {
     closeWait();
   }
@@ -4445,17 +4806,13 @@ async function exportCurrentDocumentAsWord() {
   const doc = structuredClone(getCurrentDocument());
   const markdownName = fileName(state.selectedPath);
   const closeWait = openWaitModal({ title: "导出中", message: "正在生成 Word 文件，请稍候..." });
+  const exportResourceLoader = createCurrentExportResourceLoader();
 
   try {
     const blob = await buildWordDocumentBlob({
       doc,
       title: "",
-      loadImageResource: (source) => loadImageResource(source, {
-        files: state.files,
-        isTauri: isTauriRuntime(),
-        loadLocalImageResource,
-        selectedPath: state.selectedPath,
-      }),
+      loadImageResource: exportResourceLoader,
       getImageDimensions: getWordImageDimensions,
       renderMath: renderMathWordImage,
       renderVideo: renderVideoWordPoster,
@@ -4528,12 +4885,7 @@ function findRenderedMermaidSvg(code) {
 }
 
 async function renderVideoWordPoster(source, node = {}) {
-  const blob = await loadImageResource(source, {
-    files: state.files,
-    isTauri: isTauriRuntime(),
-    loadLocalImageResource,
-    selectedPath: state.selectedPath,
-  });
+  const blob = await createCurrentExportResourceLoader()(source);
   const url = URL.createObjectURL(blob);
   try {
     const video = await loadVideoElement(url);
@@ -4627,6 +4979,18 @@ async function renderMindMapWordImage(data) {
 }
 
 async function renderMathWordImage(latex, options = {}) {
+  try {
+    return renderMathOmml(latex, options);
+  } catch {
+    try {
+      return await renderMathImageDescriptor(latex, options, svgToPngImage);
+    } catch {
+      return renderMathTextImage(latex, options);
+    }
+  }
+}
+
+function renderMathTextImage(latex, options = {}) {
   const fontSize = options.displayMode ? 22 : 18;
   const width = Math.max(120, Math.min(520, String(latex || "").length * fontSize * 0.7 + 48));
   const height = options.displayMode ? 64 : 36;
@@ -4643,30 +5007,6 @@ async function renderMathWordImage(latex, options = {}) {
     height,
     type: "svg",
   }));
-}
-
-function formatMathText(latex) {
-  return String(latex || "")
-    .replaceAll("\\times", "×")
-    .replaceAll("\\cdot", "·")
-    .replaceAll("\\leq", "≤")
-    .replaceAll("\\geq", "≥")
-    .replaceAll("\\neq", "≠")
-    .replaceAll("^2", "²")
-    .replaceAll("^3", "³")
-    .replaceAll("_1", "₁")
-    .replaceAll("_2", "₂")
-    .replaceAll("_3", "₃")
-    .replaceAll("{", "")
-    .replaceAll("}", "")
-    .replaceAll("\\", "");
-}
-
-function escapeSvgText(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
 }
 
 async function getWordImageDimensions(blob) {
@@ -4776,7 +5116,7 @@ async function packageCurrentDocumentAsHtml() {
     }
   }
 
-  const documentHtml = await getPrintableDocumentHtml(doc, { inlineImages: false });
+  const documentHtml = await getPrintableDocumentHtml(doc, { inlineImages: false, staticVideos: false });
 
   if (editor) {
     for (const pos of collapsedHeadings) {
@@ -4789,6 +5129,7 @@ async function packageCurrentDocumentAsHtml() {
   }
 
   const closeWait = openWaitModal({ title: "打包中", message: "正在转换为 HTML 并打包资源，请稍候..." });
+  const exportResourceLoader = createCurrentExportResourceLoader();
   try {
     const packageResult = await buildHtmlPackage({
       doc,
@@ -4798,21 +5139,14 @@ async function packageCurrentDocumentAsHtml() {
       videoNodes,
       htmlName,
       rootSourcePath: getSelectedDocumentAbsolutePath(),
-      loadImageResource: (source) => loadImageResource(source, {
-        files: state.files,
-        isTauri: isTauriRuntime(),
-        loadLocalImageResource,
-        selectedPath: state.selectedPath,
-      }),
+      loadImageResource: exportResourceLoader,
     });
   if (packageResult.missing.length) {
-    const shouldContinue = await openConfirmModal({
-      title: "部分资源无法收集",
-      message: "有 " + packageResult.missing.length + " 个图片或视频资源无法读取。是否继续生成 ZIP？\n\n"
-        + packageResult.missing.slice(0, 5).join("\n"),
-      confirmLabel: "继续生成",
-      cancelLabel: "取消",
-    });
+    const shouldContinue = await confirmMissingPackageResources(
+      openConfirmModal,
+      packageResult.missing,
+      "图片或视频资源",
+    );
     if (!shouldContinue) {
       return;
     }
@@ -4822,64 +5156,40 @@ async function packageCurrentDocumentAsHtml() {
       getHtmlPackageFileName(markdownName),
       packageResult.blob,
     );
-    if (savedPath) {
-      await openMessageModal({ title: "打包完成", message: "HTML ZIP 已保存到：\n" + savedPath });
-    }
+    await showPackageSavedMessage(openMessageModal, "HTML ZIP", savedPath);
   } finally {
     closeWait();
   }
 }
 
 function getSelectedDocumentAbsolutePath() {
-  if (isLocalAbsolutePath(state.selectedPath)) return state.selectedPath.replaceAll("\\", "/");
-  const rootPath = state.workspaceAdapter?.getWorkspaceInfo?.()?.rootPath;
-  if (rootPath) {
-    return `${rootPath.replaceAll("\\", "/").replace(/\/$/, "")}/${state.selectedPath}`;
-  }
-  return state.selectedPath.replaceAll("\\", "/");
+  return resolveSelectedDocumentAbsolutePath(
+    state.selectedPath,
+    state.workspaceAdapter?.getWorkspaceInfo?.(),
+  );
+}
+
+function createCurrentExportResourceLoader() {
+  return createExportResourceLoader({
+    files: state.files,
+    isTauri: isTauriRuntime(),
+    loadLocalImageResource,
+    selectedPath: state.selectedPath,
+  });
 }
 
 async function saveTextExport(defaultFileName, content) {
   const adapter = state.workspaceAdapter || createWorkspaceAdapter();
-  if (adapter.saveTextFileDialog) {
-    const savedPath = await adapter.saveTextFileDialog(defaultFileName, content);
-    if (savedPath) {
-      return savedPath;
-    }
-    if (adapter.kind === "tauri") {
-      return null;
-    }
-  }
-  downloadBlob(new Blob([content], { type: "text/markdown;charset=utf-8" }), defaultFileName);
-  return defaultFileName;
+  return saveTextExportWithAdapter(adapter, defaultFileName, content);
 }
 
 async function saveBlobExport(defaultFileName, blob) {
   const adapter = state.workspaceAdapter || createWorkspaceAdapter();
-  if (adapter.saveBlobFileDialog) {
-    const savedPath = await adapter.saveBlobFileDialog(defaultFileName, blob);
-    if (savedPath) {
-      return savedPath;
-    }
-  }
-  downloadBlob(blob, defaultFileName);
-  return defaultFileName;
+  return saveBlobExportWithAdapter(adapter, defaultFileName, blob);
 }
 
 async function savePdfHtmlWithTauri(html, defaultFileName) {
-  try {
-    const { invoke } = await import("@tauri-apps/api/core");
-    const savedPath = await invoke("export_html_to_pdf_dialog", {
-      defaultFileName,
-      html,
-    });
-    if (savedPath) {
-      await openMessageModal({ title: "导出完成", message: "PDF 已保存到：\n" + savedPath });
-    }
-  } catch (error) {
-    console.error("PDF export error:", error);
-    await openMessageModal({ title: "导出失败", message: "PDF 导出失败：\n" + (error.message || error) });
-  }
+  return savePdfHtmlWithTauriDialog(html, defaultFileName, openMessageModal);
 }
 
 function openImageInsertPanel() {
@@ -5156,6 +5466,7 @@ async function handlePaste(event) {
     pastePlainTextMode = false;
     sourceEditor.value = sourceEditor.value.substring(0, sourceEditor.selectionStart) + finalText + sourceEditor.value.substring(sourceEditor.selectionEnd);
     sourceEditor.focus();
+    handleSourceInput({ target: sourceEditor });
     return;
   }
 
@@ -5366,6 +5677,7 @@ async function handleCut(event) {
       event.preventDefault();
       await navigator.clipboard.writeText(selectedText);
       sourceEditor.value = sourceEditor.value.substring(0, sourceEditor.selectionStart) + sourceEditor.value.substring(sourceEditor.selectionEnd);
+      handleSourceInput({ target: sourceEditor });
     }
     return;
   }
@@ -5572,6 +5884,11 @@ function refreshToolbarState() {
   const activeTableAlign = normalizeTextAlign(
     editor.getAttributes("tableCell").textAlign || editor.getAttributes("tableHeader").textAlign,
   );
+  const selectedMediaAlign = normalizeTextAlign(
+    ["image", "video"].includes(editor.state.selection?.node?.type?.name)
+      ? editor.state.selection.node.attrs?.textAlign
+      : null,
+  );
   const activeCommands = {
     "source-view": state.editorMode === "source",
     paragraph: editor.isActive("paragraph"),
@@ -5586,9 +5903,9 @@ function refreshToolbarState() {
     underline: editor.isActive("underline"),
     strike: editor.isActive("strike"),
     code: editor.isActive("code"),
-    "align-left": editor.isActive({ textAlign: "left" }),
-    "align-center": editor.isActive({ textAlign: "center" }),
-    "align-right": editor.isActive({ textAlign: "right" }),
+    "align-left": selectedMediaAlign === "left" || editor.isActive({ textAlign: "left" }),
+    "align-center": selectedMediaAlign === "center" || editor.isActive({ textAlign: "center" }),
+    "align-right": selectedMediaAlign === "right" || editor.isActive({ textAlign: "right" }),
     "align-justify": editor.isActive({ textAlign: "justify" }),
     link: editor.isActive("link"),
     "bullet-list": editor.isActive("bulletList"),

@@ -148,40 +148,70 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
     }
     
     ul[data-type="taskList"] {
-      padding-left: 0 !important;
+      padding-left: 1.65em !important;
       list-style: none !important;
     }
     
-    li[data-type="taskItem"] {
-      display: inline-flex !important;
+    ul[data-type="taskList"] > li {
+      display: flex !important;
       flex-direction: row !important;
       flex-wrap: nowrap !important;
-      gap: 0.55em !important;
       align-items: flex-start !important;
+      gap: 0.5em !important;
       margin: 0.25em 0 !important;
-      width: 100% !important;
+      list-style-type: none !important;
+      list-style-position: outside !important;
     }
     
-    li[data-type="taskItem"] > label {
-      width: auto !important;
+    ul[data-type="taskList"] > li > label {
       flex: 0 0 auto !important;
+      order: -1 !important;
+      margin: 0.25em 0 0 !important;
+      user-select: none !important;
       display: inline-flex !important;
       align-items: center !important;
-      justify-content: flex-start !important;
-      margin-top: 0.25em !important;
-      margin-right: 0 !important;
-      margin-bottom: 0 !important;
-      margin-left: 0 !important;
-      user-select: none !important;
+      justify-content: center !important;
+      width: 1.2em !important;
+      height: 1.2em !important;
     }
     
-    li[data-type="taskItem"] input[type="checkbox"] {
+    ul[data-type="taskList"] > li > label > input[type="checkbox"] {
       width: 1em !important;
       height: 1em !important;
       margin: 0 !important;
+      padding: 0 !important;
+      accent-color: #3b82f6 !important;
       display: inline-block !important;
       vertical-align: middle !important;
     }
+
+    ul[data-type="taskList"] > li > label > span {
+      display: none !important;
+    }
+
+    ul[data-type="taskList"] > li::before {
+      display: none !important;
+      content: none !important;
+    }
+
+    ul[data-type="taskList"] > li > div {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      display: block !important;
+    }
+
+    ul[data-type="taskList"] > li > div > p {
+      margin: 0 !important;
+    }
+    
+    sup, sub {
+      font-size: 0.75em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sup { top: -0.5em; }
+    sub { top: 0.25em; }
     
     blockquote {
       margin-left: 0;
@@ -423,6 +453,133 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
       max-width: 100% !important;
       height: auto !important;
       margin: 0 auto !important;
+    }
+
+    .callout {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin: 16px 0;
+      border-left: 4px solid currentColor;
+      gap: 12px;
+    }
+
+    .callout__icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .callout__icon svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    .callout__content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .callout__title {
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+
+    .callout p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.8;
+    }
+
+    .callout--note { background: rgba(59, 130, 246, 0.1); border-color: #3b82f6; color: #3b82f6; }
+    .callout--tip { background: rgba(34, 197, 94, 0.1); border-color: #22c55e; color: #22c55e; }
+    .callout--important { background: rgba(168, 85, 247, 0.1); border-color: #a855f7; color: #a855f7; }
+    .callout--warning { background: rgba(249, 115, 22, 0.1); border-color: #f97316; color: #f97316; }
+    .callout--caution { background: rgba(239, 68, 68, 0.1); border-color: #ef4444; color: #ef4444; }
+
+    [data-type="details"] {
+      display: flex;
+      align-items: flex-start;
+      border: none;
+      margin: 8px 0;
+      overflow: visible;
+    }
+
+    [data-type="details"] > button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 28px;
+      height: 1.7em;
+      min-height: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: 1.7;
+      text-align: left;
+      color: var(--color-ink);
+    }
+
+    [data-type="details"] > button::before {
+      content: "▶";
+      display: inline-block;
+      font-size: 0.7rem;
+      transition: transform 0.2s;
+      color: var(--color-slate);
+    }
+
+    [data-type="details"].is-open > button::before {
+      transform: rotate(90deg);
+    }
+
+    [data-type="details"] > div {
+      flex: 1;
+      padding: 0;
+    }
+
+    [data-type="details"]:not(.is-open) > div > [data-type="detailsContent"] {
+      display: none;
+    }
+
+    [data-type="details"] [data-type="detailsContent"][hidden] {
+      display: none;
+    }
+
+    [data-type="details"] > div > summary {
+      display: block;
+      padding: 0;
+      background: transparent;
+      border: none;
+      font-weight: 700;
+      line-height: 1.7;
+      min-height: 0;
+      list-style: none;
+    }
+
+    [data-type="details"] > div > summary::marker,
+    [data-type="details"] > div > summary::-webkit-details-marker {
+      content: none;
+      display: none;
+    }
+
+    [data-type="detailsContent"] {
+      padding: 8px 0;
     }
     
     ${katexCss}

@@ -622,7 +622,7 @@ test("serializes image asset paths instead of preview object urls", () => {
   }), "![Dragged](assets/asset_20260707_080910_a83f9.png)\n\n");
 });
 
-test("round trips sized images as html image tags", () => {
+test("parses sized html images and serializes them as markdown with PME metadata", () => {
   const markdown = '<img src="assets/a.png" alt="A" width="320" />';
 
   assert.deepEqual(parseMarkdown(markdown), {
@@ -638,10 +638,10 @@ test("round trips sized images as html image tags", () => {
       },
     ],
   });
-  assert.equal(serializeMarkdown(parseMarkdown(markdown)), `${markdown}\n\n`);
+  assert.equal(serializeMarkdown(parseMarkdown(markdown)), "![A](assets/a.png)\n<!-- pme-image width=320 -->\n\n");
 });
 
-test("round trips image scale metadata while exporting pixel width", () => {
+test("round trips image scale metadata beside standard markdown images", () => {
   const markdown = '<img src="assets/a.png" alt="A" width="160" data-pme-scale="50" data-pme-original-width="320" />';
 
   assert.deepEqual(parseMarkdown(markdown), {
@@ -659,7 +659,47 @@ test("round trips image scale metadata while exporting pixel width", () => {
       },
     ],
   });
-  assert.equal(serializeMarkdown(parseMarkdown(markdown)), `${markdown}\n\n`);
+  assert.equal(
+    serializeMarkdown(parseMarkdown(markdown)),
+    "![A](assets/a.png)\n<!-- pme-image width=160 scale=50 originalWidth=320 -->\n\n",
+  );
+  assert.deepEqual(parseMarkdown("![A](assets/a.png)\n<!-- pme-image width=160 scale=50 originalWidth=320 -->"), parseMarkdown(markdown));
+});
+
+test("round trips image and video alignment metadata", () => {
+  const document = {
+    type: "doc",
+    content: [
+      {
+        type: "image",
+        attrs: {
+          alt: "A",
+          src: "assets/a.png",
+          textAlign: "right",
+        },
+      },
+      {
+        type: "video",
+        attrs: {
+          src: "assets/movie.mp4",
+          assetSrc: null,
+          controls: true,
+          textAlign: "center",
+        },
+      },
+    ],
+  };
+
+  const markdown = [
+    "![A](assets/a.png)",
+    "<!-- pme-image align=right -->",
+    "",
+    '<video src="assets/movie.mp4" data-text-align="center" controls />',
+    "",
+  ].join("\n");
+
+  assert.equal(serializeMarkdown(document), markdown);
+  assert.deepEqual(parseMarkdown(markdown), document);
 });
 
 test("round trips video scale metadata for editor and export sizing", () => {
@@ -855,6 +895,19 @@ test("round trips inline links", () => {
     ],
   });
   assert.equal(serializeMarkdown(parseMarkdown(markdown)), `${markdown}\n`);
+});
+
+test("parses inline links without debug console output", () => {
+  const messages = [];
+  const originalLog = console.log;
+  console.log = (...args) => messages.push(args);
+  try {
+    parseMarkdown("[PME](https://example.com/pme)");
+  } finally {
+    console.log = originalLog;
+  }
+
+  assert.deepEqual(messages, []);
 });
 
 test("round trips PME generated markdown for supported nodes", () => {
