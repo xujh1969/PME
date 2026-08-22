@@ -60,6 +60,19 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
     }
     
     * { box-sizing: border-box; }
+
+    /* WebView2 系统打印对话框默认不打印背景色（callout、高亮、表头底色会全部丢失），
+       body 级 print-color-adjust 继承在该场景不可靠，必须强制到所有元素 */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* KaTeX 用 clip 隐藏 .katex-mathml（MathML 无障碍副本），
+       打印分页渲染时 clip 失效会导致公式重复显示两次（左 HTML 右 MathML） */
+    .katex-mathml {
+      display: none !important;
+    }
     
     body {
       margin: 0;
@@ -639,7 +652,35 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
       }
       header, footer { display: none !important; }
       .heading-collapse-toggle { display: none !important; }
-      ::-webkit-print-color-adjust { exact; }
+      /* 浅灰 #e7e5e4 在物理打印机上几乎不可见，打印时加深表格线 */
+      th, td { border-color: #9ca3af !important; }
+      /* 防御性重申任务列表布局：勾选框与文字必须同行左右排列 */
+      ul[data-type="taskList"] > li {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: flex-start !important;
+        gap: 0.5em !important;
+      }
+      ul[data-type="taskList"] > li > label {
+        display: inline-flex !important;
+        flex: 0 0 auto !important;
+        width: 1.2em !important;
+        height: 1.2em !important;
+        margin: 0.25em 0 0 !important;
+      }
+      ul[data-type="taskList"] > li > label > input[type="checkbox"] {
+        display: inline-block !important;
+        width: 1em !important;
+        height: 1em !important;
+        margin: 0 !important;
+      }
+      ul[data-type="taskList"] > li > label > span { display: none !important; }
+      ul[data-type="taskList"] > li > div {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: block !important;
+      }
     }
   </style>
 </head>

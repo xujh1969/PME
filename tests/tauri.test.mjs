@@ -75,7 +75,19 @@ test("registers native workspace file commands", () => {
   assert.equal(mainRs.includes("pick_workspace_parent_dialog"), true);
   assert.equal(mainRs.includes("open_workspace_path"), true);
   assert.equal(mainRs.includes("export_html_to_pdf_dialog"), true);
+  assert.equal(mainRs.includes("print_document_pdf"), true);
   assert.equal(mainRs.includes("export_markdown_file_dialog"), true);
+
+  // 打印预览：WebView2 窗口加载缓存目录里的 PDF（asset 协议需覆盖 $APPCACHE）
+  const capabilitySource = readFileSync(
+    new URL("../src-tauri/capabilities/default.json", import.meta.url),
+    "utf8",
+  );
+  assert.equal(capabilitySource.includes('"print-preview"'), true);
+  assert.equal(capabilitySource.includes("core:webview:allow-create-webview-window"), true);
+  assert.equal(capabilitySource.includes("core:window:allow-destroy"), true);
+  assert.equal(capabilitySource.includes("core:window:allow-set-focus"), true);
+  assert.equal(tauriConfig.app.security.assetProtocol.scope.includes("$APPCACHE/**"), true);
   assert.equal(mainRs.includes("export_binary_file_dialog"), true);
   assert.equal(mainRs.includes("read_binary_file_path"), true);
   assert.equal(mainRs.includes("pick_image_file_dialog"), true);
@@ -131,13 +143,14 @@ test("exports PDF through Edge headless without print headers", () => {
 });
 
 test("prints PDF to a temporary file before replacing the selected destination", () => {
-  const exportBlock = pdfExportRs;
+  // 限定到导出函数体（同文件里 print_document_pdf 直接写最终路径，会误伤全文件断言）
+  const exportFn = pdfExportRs.slice(0, pdfExportRs.indexOf("fn print_document_pdf"));
 
-  assert.match(exportBlock, /let temp_pdf = env::temp_dir\(\)\.join/);
-  assert.match(exportBlock, /--print-to-pdf=\{\}", temp_pdf\.to_string_lossy\(\)/);
-  assert.equal(exportBlock.includes("--print-to-pdf={}\", pdf_path.to_string_lossy()"), false);
+  assert.match(exportFn, /let temp_pdf = env::temp_dir\(\)\.join/);
+  assert.match(exportFn, /--print-to-pdf=\{\}", temp_pdf\.to_string_lossy\(\)/);
+  assert.equal(exportFn.includes("--print-to-pdf={}\", pdf_path.to_string_lossy()"), false);
   assert.equal(mainRs.includes("fn replace_pdf_file(source: &Path, destination: &Path)"), false);
-  assert.equal(pdfExportRs.includes("export_files::replace_pdf_file(&temp_pdf, &pdf_path)?"), true);
+  assert.equal(exportFn.includes("export_files::replace_pdf_file(&temp_pdf, &pdf_path)?"), true);
 });
 
 test("writes exported markdown and packages through temporary files before replacing destinations", () => {

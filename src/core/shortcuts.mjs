@@ -14,6 +14,9 @@ export function getAppShortcutCommand(event) {
   if (primary && key === "f") {
     return "focus-search";
   }
+  if (primary && key === "p") {
+    return "print-document";
+  }
   if (primary && key === "h") {
     return "focus-replace";
   }

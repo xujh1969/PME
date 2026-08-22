@@ -48,13 +48,18 @@ export function downloadBlob(blob, fileName) {
 
 export function printPdfHtml(html, onPrintError) {
   document.querySelectorAll('.pdf-print-frame').forEach(f => f.remove());
-  
+
   const frame = document.createElement("iframe");
   frame.className = "pdf-print-frame";
   frame.setAttribute("aria-hidden", "true");
-  frame.style.position = "absolute";
-  frame.style.top = "-9999px";
-  frame.style.width = "100%";
+  // WebView2 中 iframe.print() 实际打印的是顶层窗口（整个应用界面），
+  // 因此打印前必须隐藏应用外壳、只保留本 iframe（见 enterPrintMode）。
+  // 宽度固定为 A4 打印区域宽度（@page margin 2cm 2.5cm ≈ 604px），
+  // 保证屏幕上测量的内容高度与打印排版高度一致，避免多页内容被裁切。
+  frame.style.position = "fixed";
+  frame.style.left = "-10000px";
+  frame.style.top = "0";
+  frame.style.width = "604px";
   document.body.appendChild(frame);
 
   const frameWindow = frame.contentWindow;
@@ -66,9 +71,46 @@ export function printPdfHtml(html, onPrintError) {
   }
 
   let printed = false;
+  const hiddenElements = [];
+
+  // 打印渲染的是顶层窗口：用显式类隐藏应用外壳（is-hidden），
+  // 不依赖 :has() 或 @media print 是否在 WebView2 打印路径生效。
+  const enterPrintMode = () => {
+    document.documentElement.classList.add("is-printing-document");
+    document.body.classList.add("is-printing-document");
+    for (const child of document.body.children) {
+      if (child !== frame && !child.classList.contains("is-hidden")) {
+        child.classList.add("is-hidden");
+        hiddenElements.push(child);
+      }
+    }
+  };
+
+  const exitPrintMode = () => {
+    document.documentElement.classList.remove("is-printing-document");
+    document.body.classList.remove("is-printing-document");
+    for (const element of hiddenElements) {
+      element.classList.remove("is-hidden");
+    }
+    hiddenElements.length = 0;
+  };
+
+  let cleanedUp = false;
   const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    exitPrintMode();
     try {
       frame.remove();
+    } catch (e) {}
+  };
+
+  const syncPrintFrameHeight = () => {
+    try {
+      const height = frameDocument.documentElement.scrollHeight;
+      if (height > 0) {
+        frame.style.height = `${height}px`;
+      }
     } catch (e) {}
   };
 
@@ -76,6 +118,8 @@ export function printPdfHtml(html, onPrintError) {
     if (printed) return;
     printed = true;
     try {
+      syncPrintFrameHeight();
+      enterPrintMode();
       frameWindow.focus();
       frameWindow.print();
     } catch (e) {
@@ -84,17 +128,27 @@ export function printPdfHtml(html, onPrintError) {
     }
   };
 
+  // 打印对话框可能长时间停留，不能定时移除 iframe（顶层窗口打印依赖它）。
+  // afterprint 双挂载：WebView2 打印顶层窗口时事件在顶层 window 触发，
+  // 标准浏览器打印 iframe 时在 frameWindow 触发。cleanup 幂等。
   frameWindow.onafterprint = cleanup;
-  window.setTimeout(cleanup, 10000);
-  
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.setTimeout(() => {
+    if (frame.isConnected) {
+      cleanup();
+    }
+  }, 120000);
+
   frameDocument.open();
   frameDocument.write(html);
   frameDocument.close();
-  
+  syncPrintFrameHeight();
+
   frame.onload = () => {
+    syncPrintFrameHeight();
     frameWindow.setTimeout(doPrint, 500);
   };
-  
+
   frameWindow.setTimeout(doPrint, 1000);
 }
 
@@ -106,8 +160,7 @@ export function waitForMilliseconds(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
-export async function getPrintableDocumentHtml(doc, { inlineImages = true, staticVideos = true } = {}) {
-  const documentElement = document.querySelector("#tiptapEditor .ProseMirror");
+export async function getPrintableDocumentHtml(doc, { documentElement, inlineImages = true, staticVideos = true } = {}) {
   if (!documentElement) {
     return "";
   }

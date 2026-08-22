@@ -126,6 +126,11 @@ fn export_html_to_pdf_dialog(
 }
 
 #[tauri::command]
+fn print_document_pdf(app: tauri::AppHandle, html: String) -> Result<String, String> {
+    pdf_export::print_document_pdf(&app, html)
+}
+
+#[tauri::command]
 fn export_markdown_file_dialog(
     app: tauri::AppHandle,
     default_file_name: String,
@@ -201,6 +206,7 @@ fn main() {
             open_workspace_dialog,
             open_workspace_path,
             export_html_to_pdf_dialog,
+            print_document_pdf,
             export_markdown_file_dialog,
             export_binary_file_dialog,
             read_binary_file_path,

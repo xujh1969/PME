@@ -72,6 +72,7 @@ const runtimeSource = readFileSync(new URL("../src/export/export-runtime.mjs", i
 const modalSource = readFileSync(new URL("../src/ui/pdf-export-modal.mjs", import.meta.url), "utf8");
 const pdfExportSource = readFileSync(new URL("../src/core/pdf-export.mjs", import.meta.url), "utf8");
 const htmlPackageSource = readFileSync(new URL("../src/core/html-package.mjs", import.meta.url), "utf8");
+const appShellCssSource = readFileSync(new URL("../src/styles/app-shell.css", import.meta.url), "utf8");
 
 test("owns environment-specific export helpers outside the app entry", () => {
   assert.equal(runtimeSource.includes("export async function loadLocalImageResource"), true);
@@ -81,6 +82,33 @@ test("owns environment-specific export helpers outside the app entry", () => {
   assert.equal(runtimeSource.includes("export function blobToDataUrl"), true);
   assert.equal(appSource.includes("function downloadBlob"), false);
   assert.equal(appSource.includes("function blobToDataUrl"), false);
+});
+
+test("prints the document only: Tauri print renders a PDF via Edge headless then opens the system print dialog", () => {
+  // Tauri 下打印：Edge headless 生成 PDF → WebView2 窗口加载该 PDF（样式/边距完全保真），
+  // 通过 PDF 查看器自带打印按钮唤起系统打印对话框
+  assert.equal(appSource.includes("bootPrintPreviewIfRequested"), false);
+  assert.equal(appSource.includes("print-preview"), false);
+  assert.equal(appSource.includes("await printDocumentWithTauri(html, openMessageModal);"), true);
+  // 生成 PDF 期间显示等待提示（Edge headless 启动需要几秒）
+  assert.equal(appSource.includes('openWaitModal({ title: "正在生成打印预览"'), true);
+  const exportSaversSource = readFileSync(new URL("../src/export/export-savers.mjs", import.meta.url), "utf8");
+  assert.equal(exportSaversSource.includes('invoke("print_document_pdf"'), true);
+  // 前端用 WebView2 窗口加载生成的 PDF（convertFileSrc → asset 协议），样式/边距完全保真
+  assert.equal(exportSaversSource.includes("convertFileSrc(pdfPath)"), true);
+  assert.equal(exportSaversSource.includes('WebviewWindow.getByLabel("print-preview")'), true);
+  assert.equal(exportSaversSource.includes("existing.destroy()"), true);
+
+  // 浏览器调试路径（printPdfHtml）保留：iframe 宽度固定为 A4 打印区域宽度，
+  // 屏幕测量高度才能与打印排版一致
+  assert.equal(runtimeSource.includes('frame.style.width = "604px"'), true);
+  // 打印前必须同步内容高度，否则 iframe 默认高度会裁掉多页内容
+  assert.equal(runtimeSource.includes("const syncPrintFrameHeight"), true);
+  assert.equal(runtimeSource.includes("syncPrintFrameHeight();"), true);
+  // 打印对话框停留期间不能移除 iframe（顶层窗口打印依赖它渲染内容）
+  assert.equal(runtimeSource.includes("setTimeout(cleanup"), false);
+  // afterprint 双挂载（顶层 window + frameWindow），取消打印后必须恢复界面避免白屏
+  assert.equal(runtimeSource.includes('window.addEventListener("afterprint", cleanup'), true);
 });
 
 test("renders Word math as OMML using KaTeX MathML converter, with image fallback", async () => {
@@ -313,7 +341,7 @@ test("applies saved video scale to PDF and static HTML poster dimensions", () =>
 
 test("routes packaged HTML through the staticized clone without inlining package assets", () => {
   assert.equal(
-    appSource.includes("await getPrintableDocumentHtml(doc, { inlineImages: false, staticVideos: false })"),
+    appSource.includes("await getPrintableDocumentHtml(doc, { documentElement: editor?.view?.dom, inlineImages: false, staticVideos: false })"),
     true,
   );
   assert.equal(

@@ -87,3 +87,16 @@ test("fits static PDF tables to the printable width without scrolling", () => {
   assert.match(html, /\.tableWrapper\s*\{[^}]*overflow:\s*hidden;/s);
   assert.doesNotMatch(html, /\.tableWrapper\s*\{[^}]*overflow-x:\s*auto;/s);
 });
+
+test("forces exact print colors and hides KaTeX MathML duplicate for printing", () => {
+  const html = buildPdfExportHtml({
+    title: "Doc",
+    documentHtml: "<p>Body</p>",
+    options: { includeTitle: false },
+  });
+
+  assert.match(html, /\*\s*\{[^}]*-webkit-print-color-adjust:\s*exact !important;/s);
+  assert.match(html, /\.katex-mathml\s*\{[^}]*display:\s*none !important;/s);
+  assert.match(html, /@media print\s*\{[\s\S]*th, td\s*\{[^}]*border-color:\s*#9ca3af !important;/);
+  assert.match(html, /@media print\s*\{[\s\S]*ul\[data-type="taskList"\] > li\s*\{[^}]*display:\s*flex !important;/);
+});

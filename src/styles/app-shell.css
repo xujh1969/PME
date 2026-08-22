@@ -384,3 +384,31 @@
 .workspace--sidebar-hidden {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* ===== 文档打印（文件 → 打印）=====
+   WebView2 中 iframe.contentWindow.print() 实际打印的是顶层窗口（整个应用界面）。
+   printPdfHtml 在打印前给 html/body 加 is-printing-document 类，并用 is-hidden
+   隐藏应用外壳（菜单、工具条、编辑器）。这里做布局修正，让文档按内容自然分页。
+   布局规则不带 @media 守卫：打印对话框打开期间屏幕与打印渲染共用同一 DOM 状态。 */
+html.is-printing-document,
+body.is-printing-document {
+  height: auto; /* 覆盖 html/body height:100%，避免多页内容被裁成一页 */
+  overflow: visible; /* 覆盖 body overflow:hidden */
+  background: #ffffff; /* 覆盖深色主题画布，避免打印出深色页面底 */
+}
+
+@media print {
+  @page {
+    margin: 2cm 2.5cm;
+  }
+
+  /* iframe 屏幕上离屏（fixed -10000px），打印时回到文档流；
+     604px 与 A4 打印区域宽度一致，高度已由 JS 按此宽度同步 */
+  .pdf-print-frame {
+    position: static !important;
+    display: block !important;
+    width: 604px !important;
+    margin: 0 auto !important;
+    border: 0 !important;
+  }
+}

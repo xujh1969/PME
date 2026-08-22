@@ -9,6 +9,11 @@ test("maps primary file shortcuts to app commands", () => {
   assert.equal(getAppShortcutCommand({ key: "w", ctrlKey: true, altKey: true }), "close-current-tab");
 });
 
+test("maps Ctrl+P to print-document so WebView2 native print never triggers", () => {
+  assert.equal(getAppShortcutCommand({ key: "p", ctrlKey: true }), "print-document");
+  assert.equal(getAppShortcutCommand({ key: "p", metaKey: true }), "print-document");
+});
+
 test("maps shifted copy and cut to plain-text commands", () => {
   assert.equal(getAppShortcutCommand({ key: "c", ctrlKey: true, shiftKey: true }), "copy-plain");
   assert.equal(getAppShortcutCommand({ key: "x", metaKey: true, shiftKey: true }), "cut-plain");

@@ -172,6 +172,7 @@ import {
 import {
   saveBlobExport as saveBlobExportWithAdapter,
   savePdfHtmlWithTauri as savePdfHtmlWithTauriDialog,
+  printDocumentWithTauri,
   saveTextExport as saveTextExportWithAdapter,
 } from "./export/export-savers.mjs";
 import {
@@ -507,7 +508,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.6</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.7</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -4675,7 +4676,7 @@ async function printDocument() {
   }
 
   const doc = structuredClone(getCurrentDocument());
-  const documentHtml = await getPrintableDocumentHtml(doc);
+  const documentHtml = await getPrintableDocumentHtml(doc, { documentElement: editor?.view?.dom });
   if (!documentHtml) {
     openMessageModal({ title: "无法打印", message: "请先打开一个 Markdown 文档。" });
     return;
@@ -4687,6 +4688,17 @@ async function printDocument() {
     documentHtml,
     options: { includeTitle: false, paper: "A4", orientation: "portrait" },
   });
+
+  // Tauri 下打印走 Edge headless 生成 PDF（PDF 样式已烘焙），生成期间显示等待提示
+  if (isTauriRuntime()) {
+    const closeWait = openWaitModal({ title: "正在生成打印预览", message: "正在生成 PDF 打印预览，请稍候..." });
+    try {
+      await printDocumentWithTauri(html, openMessageModal);
+    } finally {
+      closeWait();
+    }
+    return;
+  }
 
   printPdfHtml(html, () => {
     openMessageModal({ title: "打印失败", message: "无法打印文档。" });
@@ -4704,7 +4716,7 @@ async function exportCurrentDocumentToPdf(options) {
   await waitForNextFrame();
 
   const doc = structuredClone(getCurrentDocument());
-  const documentHtml = await getPrintableDocumentHtml(doc);
+  const documentHtml = await getPrintableDocumentHtml(doc, { documentElement: editor?.view?.dom });
   if (!documentHtml) {
     openMessageModal({ title: "无法导出", message: "请先打开一个 Markdown 文档。" });
     return;
@@ -5116,7 +5128,7 @@ async function packageCurrentDocumentAsHtml() {
     }
   }
 
-  const documentHtml = await getPrintableDocumentHtml(doc, { inlineImages: false, staticVideos: false });
+  const documentHtml = await getPrintableDocumentHtml(doc, { documentElement: editor?.view?.dom, inlineImages: false, staticVideos: false });
 
   if (editor) {
     for (const pos of collapsedHeadings) {
