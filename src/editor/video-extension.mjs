@@ -82,22 +82,15 @@ export const Video = Node.create({
   addNodeView() {
     return ({ node, getPos, editor }) => {
       const wrapper = document.createElement("div");
-      const controls = document.createElement("div");
       const video = document.createElement("video");
-      const zoomOut = createVideoScaleButton("-", "缩小视频");
-      const zoomLevel = createVideoScaleButton("100%", "恢复实际大小");
-      const zoomIn = createVideoScaleButton("+", "放大视频");
       let currentNode = node;
 
       wrapper.className = "video-node";
-      controls.className = "video-node__controls";
       video.controls = true;
-      controls.append(zoomOut, zoomLevel, zoomIn);
-      wrapper.append(controls, video);
+      wrapper.append(video);
 
       const applyNodeAttributes = () => {
         const scale = normalizeVideoScale(currentNode.attrs.scale);
-        zoomLevel.textContent = `${scale || 100}%`;
         wrapper.dataset.pmeScale = String(scale || 100);
         setOptionalAttribute(wrapper, "data-text-align", normalizeTextAlign(currentNode.attrs.textAlign));
         wrapper.style.width = scale
@@ -116,27 +109,7 @@ export const Video = Node.create({
         }
       };
 
-      const persistScale = (nextScale) => {
-        const pos = getPos();
-        const scale = normalizeVideoScale(nextScale);
-        if (!Number.isInteger(pos) || scale === null || currentNode.attrs.scale === scale) {
-          return;
-        }
-        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {
-          ...currentNode.attrs,
-          width: null,
-          scale,
-          originalWidth: currentNode.attrs.originalWidth || video.videoWidth || null,
-        }));
-      };
-
-      zoomOut.addEventListener("click", () => persistScale((normalizeVideoScale(currentNode.attrs.scale) || 100) - 10));
-      zoomLevel.addEventListener("click", () => persistScale(100));
-      zoomIn.addEventListener("click", () => persistScale((normalizeVideoScale(currentNode.attrs.scale) || 100) + 10));
       wrapper.addEventListener("mousedown", (event) => {
-        if (event.target.closest?.(".video-node__controls")) {
-          return;
-        }
         const pos = getPos();
         if (Number.isInteger(pos)) {
           editor.commands.setNodeSelection(pos);
@@ -146,7 +119,6 @@ export const Video = Node.create({
       applyNodeAttributes();
       return {
         dom: wrapper,
-        stopEvent: (event) => Boolean(event.target.closest?.(".video-node__controls")),
         update: (updatedNode) => {
           if (updatedNode.type.name !== this.name) {
             return false;
@@ -163,15 +135,6 @@ export const Video = Node.create({
 function normalizeVideoScale(value) {
   const scale = normalizeImageScale(value);
   return scale === null ? null : Math.min(300, Math.max(10, scale));
-}
-
-function createVideoScaleButton(label, title) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = label;
-  button.title = title;
-  button.setAttribute("aria-label", title);
-  return button;
 }
 
 function setOptionalAttribute(element, name, value) {

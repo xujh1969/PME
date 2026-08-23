@@ -30,11 +30,12 @@ test("keeps stateless image and table node extensions outside the app entry", ()
   assert.equal(appSource.includes("TableCell.extend"), false);
 });
 
-test("video nodes expose selected-state scale controls and persist changes", () => {
+test("video nodes render size from attributes and keep node selection", () => {
   assert.equal(videoSource.includes("addNodeView()"), true);
-  assert.equal(videoSource.includes("video-node__controls"), true);
-  assert.equal(videoSource.includes("persistScale"), true);
-  assert.equal(videoSource.includes("tr.setNodeMarkup"), true);
+  assert.equal(videoSource.includes("video-node__controls"), false);
+  assert.equal(videoSource.includes("persistScale"), false);
+  assert.equal(videoSource.includes("wrapper.style.width"), true);
+  assert.equal(videoSource.includes("tr.setNodeMarkup"), false);
   assert.equal(videoSource.includes("editor.commands.setNodeSelection(pos)"), true);
   assert.equal(videoSource.includes("data-pme-scale"), true);
 });

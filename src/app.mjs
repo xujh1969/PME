@@ -159,6 +159,7 @@ import { openMarkdownLinkModal } from "./ui/markdown-link-modal.mjs";
 import { openCodeLanguageModal } from "./ui/code-language-modal.mjs";
 import { runAppCommand } from "./ui/app-command-runner.mjs";
 import { bindPointerBlockDrag } from "./editor/block-drag-data.mjs";
+import { createMediaResizeController } from "./editor/media-resize.mjs";
 import { resolveLocalMarkdownLink } from "./editor/document-link.mjs";
 import { openPdfExportOptionsModal } from "./ui/pdf-export-modal.mjs";
 import {
@@ -188,8 +189,6 @@ import {
 } from "./ui/editor-popovers.mjs";
 import {
   openConfirmModal,
-  openImagePropertiesModal,
-  openImageSizeModal,
   openMessageModal,
   openMermaidAiModal,
   repairExistingMermaidCode as repairMermaidCodeWithAi,
@@ -342,6 +341,7 @@ let isBlockDragInProgress = false;
 let documentFileDropBound = false;
 let tauriFileDropBound = false;
 let blockDragNodePos = -1;
+let mediaResizeController = null;
 let isMigratingMath = false;
 let objectDeselectBound = false;
 let menuCloseBound = false;
@@ -1221,7 +1221,8 @@ function bindEvents() {
   document.querySelector(".editor-area")?.addEventListener("cut", handleCut, { capture: true });
   document.querySelector(".editor-area")?.addEventListener("keydown", handlePasteShortcut, { capture: true });
   document.querySelector("#tiptapEditor")?.addEventListener("click", handleEditorClick, { capture: true });
-  document.querySelector(".editor")?.addEventListener("scroll", () => updateTableBubbleToolbar());
+  document.querySelector(".editor")?.addEventListener("scroll", () => { updateTableBubbleToolbar(); mediaResizeController?.reposition?.(); }, { capture: true });
+  window.addEventListener("resize", () => mediaResizeController?.reposition?.());
   document.querySelector(".source-editor")?.addEventListener("input", handleSourceInput);
   document.querySelector(".source-editor")?.addEventListener("keydown", handleSourceTab);
   document.querySelector("#tiptapEditor")?.addEventListener("click", handleMathClick, { capture: true });
@@ -2521,7 +2522,7 @@ function bindGlobalObjectDeselect() {
 }
 
 function handleGlobalObjectDeselect(event) {
-  if (!editor || event.target.closest?.(".text-modal, .app-menu, .bubble-menu, [data-table-bubble], .drag-handle")) {
+  if (!editor || event.target.closest?.(".text-modal, .app-menu, .bubble-menu, [data-table-bubble], .drag-handle, .media-resize-overlay")) {
     return;
   }
 
@@ -3365,6 +3366,8 @@ function mountEditor({ autoFocus = true } = {}) {
   }, 0);
   
   bindPointerBlockDrag(document.querySelector(".drag-handle"), editor, () => blockDragNodePos);
+  mediaResizeController?.destroy?.();
+  mediaResizeController = createMediaResizeController({ editor });
   lastSelectionBlockPos = getCurrentTextBlockPos(editor);
   refreshToolbarState();
   updateTableBubbleToolbar(editor);
@@ -3480,6 +3483,7 @@ function handleEditorSelectionUpdate(currentEditor) {
   lastSelectionBlockPos = getCurrentTextBlockPos(currentEditor);
   refreshToolbarState();
   updateTableBubbleToolbar(currentEditor);
+  mediaResizeController?.update?.();
   const isHeading = currentEditor?.isActive("heading") || false;
   document.querySelectorAll('[data-menu-command="heading-collapse"]').forEach((btn) => {
     btn.disabled = !isHeading;
@@ -3929,7 +3933,7 @@ function handleObjectKeydown(event) {
 }
 
 function isEditableObjectNode(node) {
-  return ["blockMath", "inlineMath", "mermaidDiagram", "svgDiagram", "image", "video"].includes(node.type.name);
+  return ["blockMath", "inlineMath", "mermaidDiagram", "svgDiagram"].includes(node.type.name);
 }
 
 function editSelectedObject(node, pos) {
@@ -3939,19 +3943,7 @@ function editSelectedObject(node, pos) {
     editMermaidNode(node, pos);
   } else if (node.type.name === "svgDiagram") {
     editSvgNode(node, pos);
-  } else if (node.type.name === "image") {
-    editImageSize(node, pos, getSelectedImageElement());
-  } else if (node.type.name === "video") {
-    editVideoSize(node, pos, getSelectedVideoElement());
   }
-}
-
-function getSelectedImageElement() {
-  return document.querySelector("#tiptapEditor .ProseMirror img.ProseMirror-selectednode");
-}
-
-function getSelectedVideoElement() {
-  return document.querySelector("#tiptapEditor .ProseMirror .video-node.ProseMirror-selectednode video");
 }
 
 function handleMathClick(event) {
@@ -4332,9 +4324,10 @@ function handleImageDoubleClick(event) {
     return;
   }
 
+  // 图片大小统一通过四角抓手调整，双击不再打开属性弹窗，仅阻止默认文本拖选。
   event.preventDefault();
   event.stopPropagation();
-  editImageSize(node, pos, imageElement);
+  selectEditorNode(pos);
 }
 
 function handleVideoDoubleClick(event) {
@@ -4457,73 +4450,6 @@ function getImageElementAtEvent(event) {
     return pointedElement;
   }
   return pointedElement?.closest?.("img") || null;
-}
-
-async function editImageSize(node, pos, imageElement = null) {
-  const originalWidth = node.attrs.originalWidth || imageElement?.naturalWidth || node.attrs.width || null;
-  const currentScale = node.attrs.scale || (
-    node.attrs.width && originalWidth ? Math.round(node.attrs.width / originalWidth * 100) : null
-  );
-  const currentSource = node.attrs.assetSrc || node.attrs.src || "";
-  const result = await openImagePropertiesModal({
-    src: currentSource,
-    scale: currentScale || "",
-  });
-  if (result === undefined) {
-    return;
-  }
-
-  const nextSource = result.src || currentSource;
-  editor.chain().focus().command(({ tr }) => {
-    const nextAttrs = {
-      ...node.attrs,
-      width: null,
-      scale: null,
-      originalWidth: null,
-    };
-    if (nextSource !== currentSource) {
-      nextAttrs.src = nextSource;
-      nextAttrs.assetSrc = null;
-    }
-    if (result.scale && originalWidth) {
-      nextAttrs.scale = result.scale;
-      nextAttrs.originalWidth = originalWidth;
-      nextAttrs.width = getScaledImageWidth(result.scale, originalWidth);
-    }
-    tr.setNodeMarkup(pos, undefined, {
-      ...nextAttrs,
-    });
-    return true;
-  }).run();
-}
-
-async function editVideoSize(node, pos, videoElement = null) {
-  const originalWidth = node.attrs.originalWidth || videoElement?.videoWidth || node.attrs.width || null;
-  const currentScale = node.attrs.scale || (
-    node.attrs.width && originalWidth ? Math.round(node.attrs.width / originalWidth * 100) : null
-  );
-  const scale = await openImageSizeModal(currentScale || "");
-  if (scale === undefined) {
-    return;
-  }
-
-  editor.chain().focus().command(({ tr }) => {
-    const nextAttrs = {
-      ...node.attrs,
-      width: null,
-      scale: null,
-      originalWidth: null,
-    };
-    if (scale && originalWidth) {
-      nextAttrs.scale = scale;
-      nextAttrs.originalWidth = originalWidth;
-      nextAttrs.width = getScaledImageWidth(scale, originalWidth);
-    }
-    tr.setNodeMarkup(pos, undefined, {
-      ...nextAttrs,
-    });
-    return true;
-  }).run();
 }
 
 function openCreateWorkspaceModal() {

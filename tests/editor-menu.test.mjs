@@ -121,23 +121,19 @@ test("normalizes Mermaid foreignObject labels before Word export", () => {
   assert.equal(appSource.includes("foreignObject.replaceWith(text);"), true);
 });
 
-test("edits image source and scale from the double click image dialog", () => {
-  const editImageBlock = appSource.match(/async function editImageSize[\s\S]+?async function editVideoSize/)?.[0] || "";
-
-  assert.equal(appSource.includes("function getImageElementAtEvent(event)"), true);
-  assert.equal(appSource.includes("function findImageNodePositionFromDom(imageElement)"), true);
-  assert.equal(appSource.includes("editor.view.posAtDOM(imageElement, 0);"), true);
-  assert.equal(appSource.includes("const imageElement = getImageElementAtEvent(event);"), true);
-  assert.equal(editImageBlock.includes("openImagePropertiesModal"), true);
-  assert.equal(editImageBlock.includes("const currentSource = node.attrs.assetSrc || node.attrs.src || \"\";"), true);
-  assert.equal(editImageBlock.includes("nextAttrs.src = nextSource;"), true);
-  assert.equal(editImageBlock.includes("nextAttrs.assetSrc = null;"), true);
-  assert.equal(editImageBlock.includes("getScaledImageWidth(result.scale, originalWidth)"), true);
+test("resizes images and videos with four-corner handles instead of size dialogs", () => {
+  assert.equal(appSource.includes("import { createMediaResizeController }"), true);
+  assert.equal(appSource.includes("mediaResizeController = createMediaResizeController({ editor })"), true);
+  assert.equal(appSource.includes("mediaResizeController?.update?.()"), true);
+  assert.equal(appSource.includes("function handleImageDoubleClick(event)"), true);
+  assert.equal(appSource.includes("async function editImageSize"), false);
+  assert.equal(appSource.includes("async function editVideoSize"), false);
+  assert.equal(appSource.includes("openImagePropertiesModal"), false);
+  assert.equal(appSource.includes("openImageSizeModal"), false);
 });
 
 test("uses DOM and document-order fallbacks for video node selection", () => {
   assert.equal(appSource.includes("function handleVideoClick(event)"), true);
   assert.equal(appSource.includes("function findVideoNodePositionFromDom(videoElement)"), true);
-  assert.equal(appSource.includes('querySelectorAll("#tiptapEditor .ProseMirror .video-node video")'), true);
   assert.equal(appSource.includes("state.lastMediaSelection = { type: \"video\", pos }"), true);
 });

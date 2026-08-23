@@ -3,7 +3,7 @@
 本文档用于测试 PME 编辑器的所有功能特性。
 
 ![lindsey+RM5_7151+final+web](https://images.squarespace-cdn.com/content/v1/59566d23d482e91cad320fd9/1583878300885-9W7SVF2WRFUVN9LUTQQA/lindsey+RM5_7151+final+web.jpg)
-<!-- pme-image width=717 scale=70 originalWidth=1024 align=center -->
+<!-- pme-image width=522 scale=51 originalWidth=1024 align=center -->
 
 ---
 
@@ -254,16 +254,18 @@ fn main() {
 ### 8.2 图片
 
 ![示例图片](https://images.squarespace-cdn.com/content/v1/59566d23d482e91cad320fd9/1583878300885-9W7SVF2WRFUVN9LUTQQA/lindsey+RM5_7151+final+web.jpg)
+<!-- pme-image width=748 scale=73 originalWidth=1024 -->
 
 ![ComfyUI_00002_](../demo/ComfyUI_00002_.png)
+<!-- pme-image width=749 scale=39 originalWidth=1920 -->
 
 ---
 
 ## 九、视频
 
-<video src="../demo/lv_0_20240824141241.mp4" data-asset-src="C:/Users/AYOU/Desktop/demo/lv_0_20240824141241.mp4" width="648" data-pme-scale="60" data-pme-original-width="1080" data-text-align="center" controls />
+<video src="../demo/lv_0_20240824141241.mp4" data-asset-src="C:/Users/AYOU/Desktop/demo/lv_0_20240824141241.mp4" width="389" data-pme-original-width="1080" data-text-align="center" controls />
 
-<video src="https://www.w3schools.com/html/mov_bbb.mp4" data-asset-src="https://www.w3schools.com/html/mov_bbb.mp4" controls />
+<video src="https://www.w3schools.com/html/mov_bbb.mp4" data-asset-src="https://www.w3schools.com/html/mov_bbb.mp4" width="634" controls />
 
 ---
 

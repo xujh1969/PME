@@ -444,37 +444,9 @@
 }
 
 .ProseMirror .video-node.ProseMirror-selectednode {
-  margin-top: 46px;
-}
-
-.ProseMirror .video-node__controls {
-  position: absolute;
-  top: -34px;
-  right: 0;
-  z-index: 1;
-  display: none;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-canvas);
-  box-shadow: var(--shadow-card);
-}
-
-.ProseMirror .video-node.ProseMirror-selectednode .video-node__controls {
-  display: inline-flex;
-}
-
-.ProseMirror .video-node__controls button {
-  min-width: 30px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-size: 0.82rem;
-  cursor: pointer;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-lg);
 }
 
 .ProseMirror .ProseMirror-selectednode,
@@ -912,4 +884,69 @@
   height: 0;
   color: var(--color-muted);
   pointer-events: none;
+}
+
+/* ===== 图片/视频四角缩放抓手 =====
+   由 src/editor/media-resize.mjs 创建，挂在 body 下、fixed 定位，
+   仅在选中 image/video 节点时显示（classList 切换 is-visible）。 */
+.media-resize-overlay {
+  position: fixed;
+  z-index: 3000;
+  pointer-events: none;
+  display: none;
+}
+
+.media-resize-overlay.is-visible {
+  display: block;
+}
+
+.media-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-canvas);
+  border-radius: 2px;
+  background: var(--color-primary);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.media-resize-handle--nw {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.media-resize-handle--ne {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.media-resize-handle--sw {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.media-resize-handle--se {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+body.media-resizing,
+body.media-resizing * {
+  cursor: inherit;
+}
+
+body.media-resizing--nwse,
+body.media-resizing--nwse * {
+  cursor: nwse-resize;
+}
+
+body.media-resizing--nesw,
+body.media-resizing--nesw * {
+  cursor: nesw-resize;
 }

@@ -316,7 +316,6 @@ test("prepares videos as poster images before printable HTML is returned", () =>
   assert.equal(runtimeSource.includes("await prepareVideosForPrint(clone);"), true);
   assert.equal(runtimeSource.includes("export async function prepareVideosForPrint"), true);
   assert.equal(runtimeSource.includes('root.querySelectorAll("video")'), true);
-  assert.equal(runtimeSource.includes('querySelectorAll(".video-node__controls")'), true);
   assert.equal(runtimeSource.includes("context.drawImage(video"), true);
   assert.equal(runtimeSource.includes('canvas.toDataURL("image/png")'), true);
 });

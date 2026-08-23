@@ -168,7 +168,6 @@ export async function getPrintableDocumentHtml(doc, { documentElement, inlineIma
   const sourceTableWidths = getPrintableSourceTableWidths(documentElement);
   const clone = documentElement.cloneNode(true);
   clone.querySelectorAll(".mermaid-diagram__controls").forEach((element) => element.remove());
-  clone.querySelectorAll(".video-node__controls").forEach((element) => element.remove());
   clone.querySelectorAll(".ProseMirror-selectednode").forEach((element) => {
     element.classList.remove("ProseMirror-selectednode");
   });
