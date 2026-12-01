@@ -91,7 +91,7 @@ export function runAppCommand(command, context) {
   } else if (command === "about") {
     context.openMessageModal({
       title: "关于 PME",
-      message: "PME - Portable Markdown Editor\n版本: 0.2.7\n作者: Xu JianHang",
+      message: "PME - Portable Markdown Editor\n版本: 0.2.8\n作者: Xu JianHang",
     });
   } else if (command === "settings") {
     context.openSettingsModal();

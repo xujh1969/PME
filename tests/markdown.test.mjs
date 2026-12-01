@@ -925,3 +925,20 @@ test("round trips PME generated markdown for supported nodes", () => {
 
   assert.equal(serializeMarkdown(parseMarkdown(markdown)), markdown);
 });
+
+test("clipboard serialization drops the file trailing newline", () => {
+  const heading = parseMarkdown("## Test");
+  const options = { trailingNewline: false };
+
+  assert.equal(serializeMarkdown(heading, options), "## Test");
+  assert.equal(serializeMarkdown(heading), "## Test\n");
+  assert.ok(!/[\x00-\x1f]/.test(serializeMarkdown(heading, options)));
+  assert.equal(
+    serializeMarkdown(parseMarkdown("## Test\n\nBody text"), options),
+    "## Test\n\nBody text",
+  );
+  assert.equal(
+    serializeMarkdown(parseMarkdown("Note[^1]\n\n[^1]: Detail"), options),
+    "Note[^1]\n\n[^1]: Detail",
+  );
+});

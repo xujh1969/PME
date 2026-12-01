@@ -508,7 +508,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.7</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.8</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -5519,6 +5519,7 @@ function serializeEditorSelection(selection, state) {
   const content = json.content || [];
   const isInlineOnly = content.length > 0 && content.every((node) => node.type === "text" || node.type === "hardBreak");
   const parent = selection.$from?.parent;
+  const options = { trailingNewline: false };
 
   if (isInlineOnly && parent?.type?.inlineContent && parent.type.name !== "doc") {
     return serializeMarkdown({
@@ -5528,10 +5529,10 @@ function serializeEditorSelection(selection, state) {
         attrs: parent.attrs,
         content,
       }],
-    });
+    }, options);
   }
 
-  return serializeMarkdown(json);
+  return serializeMarkdown(json, options);
 }
 
 function getNativeEditorSelectedText() {

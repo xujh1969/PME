@@ -342,11 +342,14 @@ export function serializeMarkdown(doc, options = {}) {
   const footnotes = [];
   const serializeOptions = { ...options, footnotes };
   const body = nodes.map((node) => serializeNode(node, serializeOptions)).filter(Boolean).join("\n\n");
+  const omitTrailingNewline = options.trailingNewline === false;
   if (footnotes.length) {
     const definitions = footnotes.map((footnote) => `[^${footnote.id}]: ${footnote.text || ""}`).join("\n");
-    return [body, definitions].filter(Boolean).join("\n\n") + "\n";
+    return [body, definitions].filter(Boolean).join("\n\n") + (omitTrailingNewline ? "" : "\n");
   }
-  const trailingNewline = getLastSerializableNode(nodes)?.type === "image" ? "\n\n" : "\n";
+  const trailingNewline = omitTrailingNewline
+    ? ""
+    : (getLastSerializableNode(nodes)?.type === "image" ? "\n\n" : "\n");
   return `${body}${trailingNewline}`;
 }
 
