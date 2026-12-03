@@ -942,3 +942,16 @@ test("clipboard serialization drops the file trailing newline", () => {
     "Note[^1]\n\n[^1]: Detail",
   );
 });
+
+test("groups consecutive quote lines into one blockquote", () => {
+  const markdown = ["> First", ">", "> Second", "> Third"].join("\n");
+  const doc = parseMarkdown(markdown);
+
+  assert.equal(doc.content.length, 1);
+  assert.equal(doc.content[0].type, "blockquote");
+  assert.deepEqual(
+    doc.content[0].content.map((paragraph) => paragraph.content[0].text),
+    ["First", "Second Third"],
+  );
+  assert.equal(serializeMarkdown(doc), "> First\n>\n> Second Third\n");
+});

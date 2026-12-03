@@ -577,3 +577,18 @@ test("uses the requested hand silhouette and a slender text cursor", () => {
   assert.equal(textCursorSource.includes('stroke-width="1.2"'), true);
   assert.equal(textCursorSource.includes("M9 4h6M12 4v16M9 20h6"), true);
 });
+
+test("keeps box drawing lines connected and table rows compact", () => {
+  const codeRule = editorStyles.match(/\.ProseMirror pre code\s*\{[^}]+\}/)?.[0] || "";
+  const cellRule = editorStyles.match(/\.ProseMirror th,\s*\.ProseMirror td\s*\{[^}]+\}/)?.[0] || "";
+
+  assert.equal(codeRule.includes("line-height: 1.1;"), true);
+  assert.equal(cellRule.includes("padding: 4px 10px;"), true);
+  assert.equal(cellRule.includes("line-height: 1.35;"), true);
+});
+
+test("makes the blockquote left rule clearly visible", () => {
+  const quoteRule = editorStyles.match(/\.ProseMirror blockquote\s*\{[^}]+\}/)?.[0] || "";
+
+  assert.equal(quoteRule.includes("border-left: 4px solid var(--color-hairline-strong);"), true);
+});

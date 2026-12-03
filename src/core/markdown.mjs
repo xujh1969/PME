@@ -264,11 +264,33 @@ export function parseMarkdown(markdown) {
 
     const quote = line.match(/^>\s?(.*)$/);
     if (quote) {
+      const quoteLines = [];
+      while (index < lines.length) {
+        const current = lines[index].match(/^>\s?(.*)$/);
+        if (!current) break;
+        quoteLines.push(current[1]);
+        index += 1;
+      }
+      const paragraphs = [];
+      let paragraphLines = [];
+      for (const quoteLine of quoteLines) {
+        if (quoteLine.trim() === "") {
+          if (paragraphLines.length) {
+            paragraphs.push(paragraphLines.join(" "));
+            paragraphLines = [];
+          }
+        } else {
+          paragraphLines.push(quoteLine);
+        }
+      }
+      if (paragraphLines.length) paragraphs.push(paragraphLines.join(" "));
       content.push({
         type: "blockquote",
-        content: [{ type: "paragraph", content: parseInline(quote[1], footnotes) }],
+        content: paragraphs.map((text) => ({
+          type: "paragraph",
+          content: parseInline(text, footnotes),
+        })),
       });
-      index += 1;
       continue;
     }
 
@@ -415,7 +437,10 @@ function serializeNode(node, options) {
   }
 
   if (node.type === "blockquote") {
-    return `> ${plainText(node, options)}`;
+    return (node.content || [])
+      .map((child) => plainText(child, options))
+      .map((text) => `> ${text}`)
+      .join("\n>\n");
   }
 
   if (node.type === "codeBlock") {
