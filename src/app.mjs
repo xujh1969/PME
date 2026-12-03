@@ -508,7 +508,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.10</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.11</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -562,13 +562,13 @@ function renderShell() {
             <input data-find-input aria-label="查找" placeholder="查找" value="${escapeHtml(state.searchQuery)}" />
             ${state.searchQuery ? `<button class="icon-button find-clear" data-find-action="clear-find" title="清除" aria-label="清除">${icon("X")}</button>` : ''}
           </div>
-          <button class="icon-button" data-find-action="case-sensitive" title="区分大小写" aria-label="区分大小写" style="${state.searchCaseSensitive ? 'background:#3b82f6;color:#ffffff;border-radius:var(--radius-sm);' : ''}">
-            <svg viewBox="0 0 1024 1024" width="16" height="16" fill="${state.searchCaseSensitive ? '#ffffff' : 'currentColor'}">
+          <button class="icon-button find-option" data-find-action="case-sensitive" title="区分大小写" aria-label="区分大小写" aria-pressed="${state.searchCaseSensitive}">
+            <svg viewBox="0 0 1024 1024" width="16" height="16" fill="currentColor">
               <path d="M240.8704 250.31168H338.9952l217.6 552.41216H464.01024l-53.01248-142.35648H168.07424l-53.01248 142.35648H23.2704l217.6-552.41216z m-46.68416 340.42368h190.69952l-93.37344-249.9072h-3.16416l-94.1568 249.9072zM813.66016 391.89504c60.13952 0 104.448 14.69952 132.93568 44.10368 24.5248 25.52832 37.18656 62.6688 37.18656 111.4112v255.31392H906.24v-56.4736a169.58976 169.58976 0 0 1-59.3408 47.96416c-26.9056 12.38016-58.55744 19.34336-94.95552 19.34336-42.73152 0-75.96544-10.83392-99.70176-31.72352-26.112-20.8896-38.77376-47.96928-38.77376-81.23392 0-44.8768 18.2016-79.6928 54.59968-103.68 33.2288-23.20896 80.70656-34.816 140.84608-36.36224l91.78624-2.31936v-16.24576c0-55.7056-30.85824-83.5584-92.57984-83.5584-26.112 0-47.47264 4.63872-63.29856 13.9264-18.9952 10.8288-30.86336 27.07968-35.6096 49.5104l-83.08224-6.9632c8.704-43.32032 30.85824-75.81696 65.67424-95.93344 30.06976-18.57024 71.2192-27.07968 121.856-27.07968z m87.04 225.92l-86.2464 2.31936c-76.75392 1.54624-114.7392 27.8528-114.7392 77.36832 0 15.47264 6.33344 27.8528 19.78368 37.9136 12.66176 10.05568 30.06976 15.47264 51.43552 15.47264 35.60448 0 65.67424-10.83392 90.99264-31.72352 25.32352-20.8896 38.77376-47.19616 38.77376-78.14144v-23.20896z"/>
             </svg>
           </button>
-          <button class="icon-button" data-find-action="whole-word" title="查找整个单词" aria-label="查找整个单词" style="${state.searchWholeWord ? 'background:#3b82f6;color:#ffffff;border-radius:var(--radius-sm);' : ''}">
-            <svg viewBox="0 0 1024 1024" width="16" height="16" fill="${state.searchWholeWord ? '#ffffff' : 'currentColor'}">
+          <button class="icon-button find-option" data-find-action="whole-word" title="查找整个单词" aria-label="查找整个单词" aria-pressed="${state.searchWholeWord}">
+            <svg viewBox="0 0 1024 1024" width="16" height="16" fill="currentColor">
               <path d="M243.7 385.6L142.8 642.9h51l21.8-58.7h100.2l22.5 58.7h54.1L288.3 385.6h-44.6z m-12.3 155l33.4-90.3 34.5 90.3h-67.9z m705.7-382.7H138c-25.7-1.1-44.3-2.6-69 4C34.8 173.8 0 211 0 243.8v542.3C0 825.8 51.6 867 91.4 867h844.3c39.7 0 88.4-42.2 88.4-81.9V240.8c-0.6-39.7-37.8-82.9-87-82.9z m43.7 605.8c0 39.7-25.3 54.8-65 54.8H111.2c-39.7 0-65.1-15-65.1-54.8l1.6-496.3c0-39.7 27.7-65 67.4-65h800.7c39.7 0 65 25.3 65 65v496.3zM579 509.3c19.2-11 28.8-28.4 28.8-52 0-22.7-8.6-40.4-25.8-52.9-17.2-12.5-39.5-18.8-67-18.8h-93.2v257.3h102.6c30.7 0 54.5-6.6 71.5-19.7s25.5-31.3 25.5-54.5c0.2-29.5-14-49.3-42.4-59.4z m-107.2-79.4h38.3c14.1 0 25.1 2.5 33 7.6 8 5 12 12.3 12 21.6 0 9.6-4 17.3-12.1 23-8.1 5.7-19 8.6-32.9 8.6h-38.3v-60.8zM556 590.2c-8.3 5.6-20.2 8.4-35.7 8.4h-48.5v-65.4H520c15.7 0 27.7 2.9 36 8.8s12.5 13.9 12.5 24.3c0 10.3-4.2 18.2-12.5 23.9z m179.8-151.9c10.3-7 22-10.5 35.2-10.5 12.4 0 23.1 3.3 32.2 9.8 9 6.6 16.2 15.7 21.6 27.4l42.5-24.6c-6.3-17.3-17.9-31.6-34.8-42.7-16.9-11.1-37-16.7-60.5-16.7-22.7 0-43.5 5.5-62.4 16.5s-33.7 26.6-44.6 46.8c-10.9 20.2-16.3 43.4-16.3 69.6s5.5 49.5 16.5 69.8c11 20.3 25.9 35.9 44.6 46.9 18.7 11 39.5 16.5 62.2 16.5 23.4 0 43.6-5.6 60.5-16.7s28.5-25.4 34.8-42.7l-42.5-24.6c-5.4 11.7-12.6 20.9-21.6 27.4-9 6.6-19.7 9.8-32.2 9.8-13.1 0-24.8-3.5-35.2-10.5-10.3-7-18.5-17.1-24.4-30.2s-9-28.4-9-45.7c0-17.3 3-32.5 9-45.5s14.1-23.1 24.4-30.1z"/>
             </svg>
           </button>
@@ -614,37 +614,38 @@ function renderShell() {
           </button>
         </div>
         <div class="tool-group">
-          <span>对齐</span>
+          <span class="tool-group-divider">对齐</span>
           ${toolButton("align-left", "AlignLeft", "左对齐")}
           ${toolButton("align-center", "AlignCenter", "居中对齐")}
           ${toolButton("align-right", "AlignRight", "右对齐")}
           ${toolButton("align-justify", "AlignJustify", "两端对齐")}
         </div>
-        <div class="tool-group tool-group--dropdown">
-          <span class="tool-group-label">格式</span>
-          <div class="tool-group-buttons">
+        <div class="tool-group floating-tools" role="group" aria-label="格式">
+          <div class="floating-tools__primary">
+            <span class="tool-group-label tool-group-divider">格式</span>
             ${toolButton("bold", "Bold", "加粗")}
             ${toolButton("italic", "Italic", "斜体")}
             ${toolButton("underline", "Underline", "下划线")}
             ${toolButton("strike", "Strikethrough", "删除线")}
-            <div class="format-panel" data-format-panel>
-              <div class="format-panel__row">
-                ${toolButton("text-color", "Palette", "文字颜色")}
-                ${toolButton("highlight-color", "Highlighter", "高亮")}
-                ${toolButton("superscript", "Superscript", "上标")}
-                ${toolButton("subscript", "Subscript", "下标")}
-              </div>
-              <div class="format-panel__row">
-                ${toolButton("bullet-list", "List", "无序列表")}
-                ${toolButton("ordered-list", "ListOrdered", "有序列表")}
-                ${toolButton("task-list", "ListChecks", "任务列表")}
-                ${toolButton("blockquote", "Quote", "引用")}
-              </div>
+          </div>
+          <div class="floating-tools__panel">
+            <div class="floating-tools__row">
+              ${toolButton("text-color", "Palette", "文字颜色")}
+              ${toolButton("highlight-color", "Highlighter", "高亮")}
+              ${toolButton("superscript", "Superscript", "上标")}
+              ${toolButton("subscript", "Subscript", "下标")}
+            </div>
+            <div class="floating-tools__row">
+              ${toolButton("bullet-list", "List", "无序列表")}
+              ${toolButton("ordered-list", "ListOrdered", "有序列表")}
+              ${toolButton("task-list", "ListChecks", "任务列表")}
+              ${toolButton("blockquote", "Quote", "引用")}
             </div>
           </div>
         </div>
-        <div class="tool-group tool-group--dropdown">
-          <span class="tool-group-label">插入</span>
+        <div class="tool-group floating-tools floating-tools--insert" role="group" aria-label="插入">
+          <div class="floating-tools__primary">
+          <span class="tool-group-label tool-group-divider">插入</span>
           <div class="tool-group-buttons">
             ${toolButton("image", "Image", "图片")}
           <button class="icon-button" data-command="video" title="视频" aria-label="视频">
@@ -658,8 +659,10 @@ function renderShell() {
           </button>
           ${toolButton("table", "Table", "表格")}
           ${toolButton("link", "Link", editor?.isActive("link") ? "取消链接" : "链接", editor?.isActive("link") || false)}
-          <div class="insert-panel" data-insert-panel>
-            <div class="insert-panel__row">
+          </div>
+          </div>
+          <div class="floating-tools__panel">
+            <div class="floating-tools__row">
               ${toolButton("code", "Code", "行内代码")}
               ${toolButton("code-block", "FileCode", "代码块")}
               ${toolButton("formula", "Sigma", "块级公式")}
@@ -670,7 +673,7 @@ function renderShell() {
               </button>
               ${toolButton("mermaid", "Workflow", "Mermaid")}
             </div>
-            <div class="insert-panel__row">
+            <div class="floating-tools__row">
               <button class="icon-button" data-command="mindmap" title="思维导图" aria-label="思维导图">
                 <svg viewBox="0 0 1024 1024" width="18" height="18" fill="currentColor" aria-hidden="true">
                   <path d="M388.7 542.88c-16.57 0-30-13.43-30-30s13.43-30 30-30c52.3 0 94.85-42.55 94.85-94.85v-67.81c0-40.96 15.84-79.58 44.6-108.74 28.76-29.16 67.16-45.53 108.12-46.1l3.43-0.05c16.57-0.22 30.18 13.02 30.41 29.58 0.23 16.57-13.02 30.18-29.58 30.41l-3.43 0.05c-51.58 0.71-93.55 43.25-93.55 94.84v67.81c0 85.4-69.47 154.86-154.85 154.86z"/>
@@ -686,9 +689,8 @@ function renderShell() {
               ${toolButton("svg", "SvgBox", "SVG")}
             </div>
           </div>
-          </div>
         </div>
-        <span class="tool-group-label tool-group-label--divider">AI</span>
+        <span class="tool-group-label tool-group-label--divider tool-group-divider">AI</span>
         <button class="icon-button ai-magic-button" data-action="open-ai-assistant" title="AI 助手" aria-label="AI 助手">
           ${icon("Wand2")}
         </button>
@@ -1247,7 +1249,6 @@ function bindEvents() {
     });
     button.addEventListener("click", () => {
       runEditorCommand(button.dataset.command);
-      closeToolbarDropdownPanel(button);
       if (button.closest("[data-table-bubble]")) {
         closeTableBubbleMenu();
         requestAnimationFrame(() => updateTableBubbleToolbar());
@@ -1358,17 +1359,6 @@ function closeAppMenus() {
   document.querySelectorAll(".app-menu__item.is-open").forEach((item) => {
     item.classList.remove("is-open");
   });
-}
-
-function closeToolbarDropdownPanel(button) {
-  const group = button.closest?.(".tool-group--dropdown");
-  if (!group) {
-    return;
-  }
-  group.classList.add("is-panel-closed");
-  const reopen = () => group.classList.remove("is-panel-closed");
-  group.addEventListener("mouseleave", reopen, { once: true });
-  window.setTimeout(reopen, 600);
 }
 
 async function runMenuCommand(command) {

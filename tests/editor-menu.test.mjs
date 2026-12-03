@@ -109,11 +109,6 @@ test("bundles the help manual through Vite instead of loading a loose runtime as
   assert.equal(appSource.includes('invoke("read_readme_file")'), false);
 });
 
-test("closes toolbar dropdown panels after running panel commands", () => {
-  assert.equal(appSource.includes("function closeToolbarDropdownPanel"), true);
-  assert.equal(appSource.includes("closeToolbarDropdownPanel(button);"), true);
-});
-
 test("normalizes Mermaid foreignObject labels before Word export", () => {
   assert.equal(appSource.includes("function normalizeMermaidSvgForWord"), true);
   assert.equal(appSource.includes('querySelectorAll("foreignObject")'), true);

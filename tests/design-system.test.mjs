@@ -314,7 +314,7 @@ test("uses a Typora-like contextual toolbar for table editing", () => {
 test("exposes one button for each heading level in the top Text group", () => {
   const textGroupMarker = appSource.match(/<div class="tool-group">\r?\n\s*<span>文本<\/span>/);
   const textGroupStart = textGroupMarker?.index ?? -1;
-  const alignGroupMarker = appSource.match(/<div class="tool-group">\r?\n\s*<span>对齐<\/span>/g)?.[0];
+  const alignGroupMarker = appSource.match(/<div class="tool-group">\r?\n\s*<span class="tool-group-divider">对齐<\/span>/g)?.[0];
   const alignGroupStart = alignGroupMarker ? appSource.indexOf(alignGroupMarker, textGroupStart) : -1;
   const textGroup = appSource.slice(textGroupStart, alignGroupStart);
 

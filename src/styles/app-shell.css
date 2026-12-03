@@ -235,14 +235,10 @@
   min-height: 28px;
 }
 
-.find-box .icon-button.active {
-  background: var(--color-accent);
-  color: #ffffff;
-  border-radius: var(--radius-sm);
-}
-
-.find-box .icon-button.active svg {
-  fill: #ffffff !important;
+.find-box .find-option[aria-pressed="true"] {
+  color: var(--toolbar-hover-ink);
+  background: color-mix(in srgb, var(--toolbar-hover-ink) 18%, transparent);
+  border-color: color-mix(in srgb, var(--toolbar-hover-ink) 42%, transparent);
 }
 
 .find-input-wrapper {
@@ -268,6 +264,62 @@
   gap: 18px;
 }
 
+:is(.toolbar, .find-box) {
+  --toolbar-hover-ink: #6238a8;
+}
+
+[data-theme="dark"] :is(.toolbar, .find-box) {
+  --toolbar-hover-ink: #b8a1ff;
+}
+
+:is(.toolbar .icon-button, .find-box .find-option) {
+  position: relative;
+}
+
+:is(.toolbar .icon-button, .find-box .find-option)::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--toolbar-hover-ink) 20%, transparent), transparent 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--toolbar-hover-ink) 28%, transparent),
+    0 0 8px color-mix(in srgb, var(--toolbar-hover-ink) 19%, transparent);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 130ms ease-out, transform 150ms ease-out;
+}
+
+:is(.toolbar .icon-button, .find-box .find-option):enabled:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.toolbar .icon-button, .find-box .find-option)::after {
+    transition: none;
+  }
+}
+
+.toolbar > .tool-group-label {
+  display: flex;
+  align-items: center;
+}
+
+.tool-group-divider {
+  position: relative;
+}
+
+.tool-group-divider::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -9px;
+  top: 50%;
+  height: 14px;
+  border-inline-start: 1px solid var(--color-hairline);
+  transform: translateY(-50%);
+}
+
 .tool-group {
   display: flex;
   align-items: center;
@@ -287,11 +339,6 @@
   white-space: nowrap;
 }
 
-.tool-group--dropdown {
-  position: relative;
-  z-index: 100;
-}
-
 .tool-group-buttons {
   display: flex;
   align-items: center;
@@ -299,48 +346,54 @@
   position: relative;
 }
 
-.insert-panel,
-.format-panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 1000;
-  display: none;
-  padding: 8px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-card);
-  box-shadow: var(--shadow-modal);
+.floating-tools {
+  display: block;
+  position: relative;
 }
 
-.tool-group--dropdown:hover::after {
-  content: "";
+.floating-tools:is(:hover, :has(:focus-visible)) {
+  z-index: 101;
+}
+
+.floating-tools:is(:hover, :has(:focus-visible)) .floating-tools__primary {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-surface-card);
+  box-shadow: inset 1px 0 var(--color-hairline), inset -1px 0 var(--color-hairline),
+    inset 0 1px var(--color-hairline);
+}
+
+.floating-tools__primary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 41px;
+}
+
+.floating-tools__panel {
   position: absolute;
   top: 100%;
-  left: 0;
-  width: 100%;
-  height: 4px;
-}
-
-.tool-group--dropdown:hover .insert-panel,
-.tool-group--dropdown:hover .format-panel {
-  display: block;
-}
-
-.tool-group--dropdown.is-panel-closed:hover .insert-panel,
-.tool-group--dropdown.is-panel-closed:hover .format-panel {
+  inset-inline: 0;
   display: none;
-}
-
-.insert-panel__row,
-.format-panel__row {
-  display: flex;
   gap: 4px;
+  padding: 0 0 5px;
+  border: 1px solid var(--color-hairline);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface-card);
 }
 
-.insert-panel__row + .insert-panel__row,
-.format-panel__row + .format-panel__row {
-  margin-top: 4px;
+.floating-tools:is(:hover, :has(:focus-visible)) .floating-tools__panel {
+  display: grid;
+}
+
+.floating-tools__row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+
+.floating-tools--insert .floating-tools__row {
+  grid-template-columns: repeat(5, 1fr);
 }
 
 .tool-group-label--divider {

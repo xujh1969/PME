@@ -2,11 +2,25 @@
 
 PME 是一个本地优先的 Markdown 可视化编辑器，基于 Tauri 2 和 TipTap v3 构建。
 
-**当前版本**: 0.2.6
+**当前版本**: 0.2.11
+
+下载地址：https://github.com/xujh1969/PME/releases/tag/v0.2.11
+
+## 界面预览
+
+| 首页 | 编辑页 |
+| --- | --- |
+| <img src="public/screenshots/welcome.png" alt="PME 首页" width="640"> | <img src="public/screenshots/editor-overview.png" alt="PME 编辑页" width="640"> |
+
+| 悬停展开的格式工具栏 | Markdown 源码模式 |
+| --- | --- |
+| <img src="public/screenshots/toolbar.png" alt="PME 工具栏" width="640"> | <img src="public/screenshots/source-view.png" alt="PME 源码模式" width="640"> |
+
+| 配置对话框 | 深色主题 |
+| --- | --- |
+| <img src="public/screenshots/settings.png" alt="PME 配置对话框" width="640"> | <img src="public/screenshots/dark-theme.png" alt="PME 深色主题" width="640"> |
 
 ## 功能特性
-
-下载地址：https://github.com/xujh1969/PME/releases/tag/v0.2.6
 
 ### 核心编辑功能
 
@@ -135,8 +149,8 @@ npm run tauri:build
 ### 构建产物
 
 - 可执行文件：`src-tauri/target/release/pme.exe`
-- NSIS 安装包：`src-tauri/target/release/bundle/nsis/PME_0.2.6_x64-setup.exe`
-- MSI 安装包：`src-tauri/target/release/bundle/msi/PME_0.2.6_x64_en-US.msi`
+- NSIS 安装包：`src-tauri/target/release/bundle/nsis/PME_0.2.11_x64-setup.exe`
+- MSI 安装包：`src-tauri/target/release/bundle/msi/PME_0.2.11_x64_en-US.msi`
 
 ## 项目结构
 
@@ -201,6 +215,8 @@ PME_Trae/
 │   └── assets/               # 静态资源
 │       ├── PME使用说明书.md  # 内置使用说明书
 │       └── hero.mp4          # 首页背景视频
+├── public/                   # 浏览器与内置说明书可访问的静态资源
+│   └── screenshots/          # README 与帮助文档截图
 ├── src-tauri/                # Tauri 后端代码
 │   ├── src/main.rs           # Rust 主程序（配置文件读写、视频对话框等命令）
 │   ├── capabilities/         # 权限配置
@@ -351,7 +367,7 @@ PME_Trae/
 
 #### 帮助菜单
 
-- **使用说明**：打开本项目 README.md 使用说明文档
+- **使用说明**：在标签页中打开内置使用说明书（含界面截图）
 - **关于 PME**：显示关于对话框，包含作者信息
 
 ## 重要文档
