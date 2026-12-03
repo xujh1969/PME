@@ -7,9 +7,11 @@ import {
   clipboardTableToDocument,
   clipboardTableToMarkdown,
   extractHtmlClipboardFragments,
+  inlinePasteContent,
   tableRowsToMarkdown,
   tsvToMarkdown,
 } from "../src/editor/clipboard-table.mjs";
+import { parseMarkdown } from "../src/core/markdown.mjs";
 import { readFileSync } from "node:fs";
 
 const appSource = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
@@ -219,4 +221,21 @@ test("builds ordered editor nodes from mixed clipboard fragments", () => {
   assert.equal(parsedText.endsWith("\n\n后文"), true);
   assert.equal(appSource.includes("clipboardContentToFragments({"), true);
   assert.equal(appSource.includes("clipboardFragmentsToDocument("), true);
+});
+
+test("pastes a single-line fragment inline instead of starting a new paragraph", () => {
+  assert.deepEqual(inlinePasteContent("这里是一小段文字", parseMarkdown), [
+    { type: "text", text: "这里是一小段文字" },
+  ]);
+  assert.deepEqual(inlinePasteContent("**加粗**", parseMarkdown), [
+    { type: "text", text: "加粗", marks: [{ type: "bold" }] },
+  ]);
+
+  assert.equal(inlinePasteContent("第一段\n第二段", parseMarkdown), null);
+  assert.equal(inlinePasteContent("第一段\r\n第二段", parseMarkdown), null);
+  assert.equal(inlinePasteContent("## 标题", parseMarkdown), null);
+  assert.equal(inlinePasteContent("- 列表", parseMarkdown), null);
+  assert.equal(inlinePasteContent("![图](x.png)", parseMarkdown), null);
+  assert.equal(inlinePasteContent("", parseMarkdown), null);
+  assert.equal(appSource.includes("inlinePasteContent("), true);
 });

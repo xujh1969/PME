@@ -253,6 +253,17 @@ export function extractHtmlClipboardFragments(html, parseDocument = parseClipboa
   return fragments.some((fragment) => fragment.type === "table") ? fragments : [];
 }
 
+export function inlinePasteContent(text, parseText) {
+  if (typeof text !== "string" || /[\r\n]/.test(text)) {
+    return null;
+  }
+  const parsed = parseText(text);
+  if (parsed?.content?.length !== 1 || parsed.content[0].type !== "paragraph") {
+    return null;
+  }
+  return parsed.content[0].content || [];
+}
+
 export function clipboardContentToFragments({ html = "", text = "" } = {}) {
   const htmlFragments = extractHtmlClipboardFragments(html);
   return htmlFragments.length ? htmlFragments : getTsvFragments(text);

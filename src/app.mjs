@@ -142,7 +142,7 @@ import { insertParagraphAroundSelection } from "./editor/paragraph-actions.mjs";
 import { runEditorCommand as runEditorCommandWithContext } from "./editor/editor-command-runner.mjs";
 import { getClipboardHtmlImageUrl, getImageIntrinsicWidth, getVideoIntrinsicWidth } from "./editor/image-input.mjs";
 import { createEditorExtensions } from "./editor/editor-extensions.mjs";
-import { clipboardContentToFragments, clipboardFragmentsToDocument } from "./editor/clipboard-table.mjs";
+import { clipboardContentToFragments, clipboardFragmentsToDocument, inlinePasteContent } from "./editor/clipboard-table.mjs";
 import { updateSourceTextForTab } from "./editor/editor-tab.mjs";
 import { headingCollapsePlugin } from "./editor/heading-collapse.mjs";
 import { AlignedTableCell, AlignedTableHeader, AssetImage, ParagraphWithIndent } from "./editor/custom-nodes.mjs";
@@ -508,7 +508,7 @@ function renderWelcome() {
       </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.9</span></p>
+          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.10</span></p>
           <h1>PME</h1>
           <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
           <div class="welcome-hero__actions">
@@ -5459,6 +5459,15 @@ async function handlePaste(event) {
 
     const isPlainText = pastePlainTextMode;
     pastePlainTextMode = false;
+
+    const contentText = isPlainText ? stripMarkdownFormatting(text) : text;
+    const inlineContent = isStructuredTextTarget
+      ? inlinePasteContent(contentText, parseMarkdown)
+      : null;
+    if (inlineContent && inlineContent.length) {
+      editor.chain().focus().insertContent(inlineContent).run();
+      return;
+    }
 
     if (isPlainText) {
       const plainText = stripMarkdownFormatting(text);
