@@ -33,15 +33,20 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": ["icons/mdfile.ico"],
     "icon": [
       "icons/icon.ico"
     ],
     "fileAssociations": [
       {
         "ext": ["md", "markdown"],
-        "name": "Markdown",
-        "icon": "icons/mdfile.ico"
+        "name": "Markdown"
       }
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "./hooks.nsh"
+      }
+    }
   }
 }
