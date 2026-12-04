@@ -362,7 +362,7 @@ export async function testConnection(settings) {
       if (!reader) {
         const result = await response.json();
         const text = extractCloudResponse(result, cloud.platform || "doubao");
-        return { success: !!text, message: text ? "连接成功！" : "连接成功，但未返回有效响应" };
+        return { success: !!text, message: text ? "连接成功" : "连接成功，但未返回有效响应" };
       }
 
       const decoder = new TextDecoder();
@@ -395,7 +395,7 @@ export async function testConnection(settings) {
         }
       }
 
-      return { success: !!fullText, message: fullText ? "连接成功！" : "连接成功，但未返回有效响应" };
+      return { success: !!fullText, message: fullText ? "连接成功" : "连接成功，但未返回有效响应" };
     } catch (error) {
       if (error.name === "AbortError") {
         return { success: false, message: "请求超时，请检查网络或增加超时时间" };
@@ -444,7 +444,7 @@ export async function testConnection(settings) {
       if (!reader) {
         const result = await response.json();
         const text = result.message?.content || "";
-        return { success: !!text, message: text ? "连接成功！" : "连接成功，但未返回有效响应" };
+        return { success: !!text, message: text ? "连接成功" : "连接成功，但未返回有效响应" };
       }
 
       const decoder = new TextDecoder();
@@ -471,7 +471,7 @@ export async function testConnection(settings) {
         }
       }
 
-      return { success: !!fullText, message: fullText ? "连接成功！" : "连接成功，但未返回有效响应" };
+      return { success: !!fullText, message: fullText ? "连接成功" : "连接成功，但未返回有效响应" };
     } catch (error) {
       if (error.name === "AbortError") {
         return { success: false, message: "请求超时，请检查Ollama服务是否运行" };

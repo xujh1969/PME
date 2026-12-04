@@ -24,10 +24,9 @@
 .tree__title {
   color: var(--color-stone);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.96px;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .outline-header {

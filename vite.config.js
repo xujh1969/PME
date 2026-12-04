@@ -26,7 +26,9 @@ export default defineConfig({
     },
   },
   build: {
+    emptyOutDir: true,
     chunkSizeWarningLimit: 3000,
+
     rollupOptions: {
       output: {
         assetFileNames: 'assets/[name][extname]',

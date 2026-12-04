@@ -103,6 +103,7 @@ export function createEditorExtensions(options) {
         element.setAttribute("draggable", "false");
         element.setAttribute("aria-label", "拖动段落");
         element.setAttribute("title", "拖动段落");
+        element.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="6" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="6" cy="9" r="1.2"/><circle cx="12" cy="9" r="1.2"/><circle cx="6" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/></svg>';
         element.style.visibility = "hidden";
         element.addEventListener("mouseenter", () => {
           options.getEditor?.()?.commands.lockDragHandle?.();

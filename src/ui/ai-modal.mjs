@@ -3,6 +3,14 @@ import { generateText, buildPolishPrompt, buildTranslatePrompt, buildSummaryProm
 import { isAiAvailable, getAiConfig, getAiActions, saveAiActions } from "../core/config.mjs";
 import { parseMarkdown } from "../core/markdown.mjs";
 
+function gearIcon() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>`;
+}
+
+function plusIcon() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`;
+}
+
 const TRANSLATE_LANGS = [
   { value: "en", label: "英文" },
   { value: "zh", label: "中文" },
@@ -56,7 +64,7 @@ function buildDefaultActionPrompt(action, text, options) {
   return "";
 }
 
-export function openAiModal({ title = "AI 助手", selectedText = "", editor = null } = {}) {
+export function openAiModal({ title = "AI 润色助手", selectedText = "", editor = null } = {}) {
   return new Promise((resolve) => {
     if (!isAiAvailable()) {
       resolve({ action: "config" });
@@ -84,7 +92,7 @@ export function openAiModal({ title = "AI 助手", selectedText = "", editor = n
       <div class="ai-modal__panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
         <header class="ai-modal__header">
           <strong>${escapeHtml(title)}</strong>
-          <button class="icon-button" data-ai-action="config" title="配置" aria-label="配置">⚙️</button>
+          <button class="icon-button" data-ai-action="config" title="配置" aria-label="配置">${gearIcon()}</button>
           <button class="icon-button" data-ai-action="cancel" title="关闭" aria-label="关闭">&times;</button>
         </header>
         <section class="ai-modal__body">
@@ -458,7 +466,7 @@ export function openAiModal({ title = "AI 助手", selectedText = "", editor = n
             <div class="ai-modal__config-list" data-ai-config-list>
               ${customActions.length > 0 ? customActions.map(action => renderConfigItem(action.label, action.prompt)).join("") : '<div class="ai-modal__config-empty">暂无自定义功能，点击下方按钮添加</div>'}
             </div>
-            <button class="ai-modal__config-add" data-ai-config-add>➕ 添加功能</button>
+            <button class="ai-modal__config-add" data-ai-config-add>${plusIcon()}<span>添加功能</span></button>
           </section>
           <footer class="ai-modal__footer">
             <button data-ai-config-action="cancel">取消</button>

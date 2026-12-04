@@ -94,7 +94,7 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
     .pdf-title {
       font-size: 2.5rem;
       font-weight: 300;
-      letter-spacing: -0.96px;
+      letter-spacing: 0;
       line-height: 1.2;
       color: var(--color-ink);
       font-family: var(--font-display);
@@ -108,13 +108,13 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
       color: var(--color-ink);
       font-weight: 500;
       font-family: var(--font-display);
-      letter-spacing: -0.32px;
+      letter-spacing: 0;
       break-after: avoid;
     }
     
     h1 {
       font-size: 2.5rem;
-      letter-spacing: -0.96px;
+      letter-spacing: 0;
     }
     
     h2 {
@@ -579,7 +579,7 @@ export function buildPdfExportHtml({ title, documentHtml, options }) {
       padding: 0;
       background: transparent;
       border: none;
-      font-weight: 700;
+      font-weight: 500;
       line-height: 1.7;
       min-height: 0;
       list-style: none;

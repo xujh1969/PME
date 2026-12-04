@@ -2,6 +2,7 @@ import { Editor } from "@tiptap/core";
 import Heading from "@tiptap/extension-heading";
 import { migrateMathStrings } from "@tiptap/extension-mathematics";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import welcomeFieldGuide from "./assets/welcome-field-guide.svg?raw";
 import helpManualMarkdown from "./assets/PME使用说明书.md?raw";
 import { Footnote } from "./core/footnote-extension.mjs";
 import { TableOfContents } from "./core/toc-extension.mjs";
@@ -59,7 +60,6 @@ import {
   Trash2,
   Unlink,
   Workflow,
-  Wand2,
   X,
   Plus,
   createIcons,
@@ -261,7 +261,6 @@ const lucideIcons = {
   Trash2,
   Unlink,
   Workflow,
-  Wand2,
   X,
   Plus,
   Underline: UnderlineIcon,
@@ -503,24 +502,21 @@ function renderWelcome() {
   const recentFiles = getRecentWorkspaces();
   return `
     <main class="welcome">
-      <video class="welcome__video" autoPlay loop muted playsInline preload="auto">
-        <source src="/assets/hero.mp4" type="video/mp4" />
-      </video>
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">Portable Markdown Editor <span class="welcome-hero__version">v0.2.11</span></p>
-          <h1>PME</h1>
-          <p class="welcome-hero__copy">为长文档、图表、公式和素材而生的本地 Markdown 工作台。</p>
+          <p class="welcome-hero__kicker">PME · 本地 Markdown 编辑器 <span class="welcome-hero__version">v0.2.12</span></p>
+          <h1>一个免费可离线的<br />单文件MD编辑器</h1>
+          <p class="welcome-hero__copy">离线编辑标准 Markdown，标题、表格、公式和素材都留在源文件里；需要分享时再打包资源。</p>
           <div class="welcome-hero__actions">
             <button class="hero-button hero-button--primary" data-action="create-workspace">
               <span>新建文件</span>
             </button>
             <div class="hero-split-action">
-              <button class="hero-button hero-button--secondary liquid-glass" data-action="open-markdown-file">
+              <button class="hero-button hero-button--secondary" data-action="open-markdown-file">
                 <span>打开 Markdown</span>
               </button>
               <details class="recent-menu">
-                <summary class="hero-arrow-button liquid-glass" aria-label="最近文件">${icon("ChevronDown")}</summary>
+                <summary class="hero-arrow-button" aria-label="最近文件">${icon("ChevronDown")}</summary>
                 <div class="recent-menu__panel">
                   <strong>最近文件</strong>
                   ${recentFiles.length ? recentFiles.map((workspace, index) => `
@@ -534,7 +530,7 @@ function renderWelcome() {
             </div>
           </div>
         </div>
-        
+        <div class="welcome-illustration" aria-hidden="true">${welcomeFieldGuide}</div>
       </section>
     </main>
   `;
@@ -690,10 +686,12 @@ function renderShell() {
             </div>
           </div>
         </div>
-        <span class="tool-group-label tool-group-label--divider tool-group-divider">AI</span>
-        <button class="icon-button ai-magic-button" data-action="open-ai-assistant" title="AI 助手" aria-label="AI 助手">
-          ${icon("Wand2")}
-        </button>
+        <div class="tool-group">
+          <span class="tool-group-label tool-group-divider">AI</span>
+          <button class="icon-button ai-magic-button" data-action="open-ai-assistant" title="AI 润色助手" aria-label="AI 润色助手">
+            ${icon("AiPolish")}
+          </button>
+        </div>
       </section>
       <section class="${workspaceClasses}">
         ${state.showSidebar ? `<aside class="tree">
@@ -959,6 +957,9 @@ function toolButton(command, iconName, label) {
 }
 
 function icon(name) {
+  if (name === "AiPolish") {
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11"/><path d="m13 6 5 5"/><path d="M18 3l.8 2.2L21 6l-2.2.8L18 9l-.8-2.2L15 6l2.2-.8z" fill="currentColor" stroke="none"/><path d="M6 5l.5 1.5L8 7l-1.5.5L6 9l-.5-1.5L4 7l1.5-.5z" fill="currentColor" stroke="none"/></svg>`;
+  }
   if (name === "SvgBox") {
     return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><text x="12" y="14.5" text-anchor="middle" font-size="5.6" font-weight="700" fill="currentColor" stroke="none" font-family="Arial, sans-serif">SVG</text></svg>`;
   }
@@ -1028,7 +1029,7 @@ function renderOutlineHeader() {
 
   return `
     <div class="outline-header">
-      <div class="tree__title">OUTLINE</div>
+      <div class="tree__title">大纲</div>
       <div class="outline-collapse-toolbar" aria-label="折叠大纲">
         ${buttons}
       </div>
@@ -2657,7 +2658,7 @@ async function openRecentWorkspace(index) {
 function openSampleWorkspace() {
   const snapshot = createWorkspaceSnapshot("MyProject");
   openWorkspace("MyProject", initialFiles, {
-    "README.md": "# MyProject\n\nStart writing with PME.\n\n- Workspace\n- Markdown\n",
+    "README.md": "# MyProject\n\n在这里记录项目背景、进度与相关资料。\n\n- Workspace\n- Markdown\n",
     "Design.md": "# Design\n\n> Keep files portable\n\n![Architecture](assets/image001.png)\n",
   });
 }
@@ -3402,7 +3403,7 @@ function bindDocumentFileDropEvents() {
 function openAiAssistant() {
   if (!isAiAvailable()) {
     openMessageModal({
-      title: "AI 助手未启用",
+      title: "AI 润色助手未启用",
       message: "请先在「文件 → 配置 → AI 助手」中开启 AI 功能并完成模型配置。",
     });
     return;
@@ -3414,7 +3415,7 @@ function openAiAssistant() {
     selectedText = editor.state.doc.textBetween(selection.from, selection.to, "\n") || "";
     console.log("DEBUG: openAiAssistant - selectedText:", selectedText.substring(0, 50), "...");
   }
-  openAiModal({ title: "AI 助手", selectedText, editor });
+  openAiModal({ title: "AI 润色助手", selectedText, editor });
 }
 
 function renderBubbleMenu() {
@@ -3437,8 +3438,8 @@ function renderBubbleMenu() {
     toolButton("task-list", "ListChecks", "任务列表"),
     toolButton("blockquote", "Quote", "引用"),
     '<span class="bubble-menu__separator"></span>',
-    '<button class="icon-button ai-magic-button" data-action="open-ai-assistant" title="AI 助手" aria-label="AI 助手">',
-    icon("Wand2"),
+    '<button class="icon-button ai-magic-button" data-action="open-ai-assistant" title="AI 润色助手" aria-label="AI 润色助手">',
+    icon("AiPolish"),
     '</button>',
     '</div>',
   ].join("");

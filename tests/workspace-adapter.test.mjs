@@ -20,7 +20,7 @@ test("memory adapter creates a runnable starter workspace", async () => {
   const workspace = await adapter.createWorkspace("Docs");
 
   assert.equal(workspace.projectName, "Docs");
-  assert.equal(workspace.files["README.md"], "# Docs\n\nStart writing with PME.\n");
+  assert.equal(workspace.files["README.md"], "# Docs\n\n在这里记录项目背景、进度与相关资料。\n");
   assert.equal(workspace.files["Design.md"], "# Design\n\nDocument your system here.\n");
   assert.deepEqual(workspace.paths, ["README.md", "Design.md", "assets/"]);
 });

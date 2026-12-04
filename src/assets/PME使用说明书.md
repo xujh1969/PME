@@ -1,6 +1,6 @@
 # PME（Portable Markdown Editor）软件使用说明书
 
-> 版本：0.2.11
+> 版本：0.2.12
 >
 > 适用对象：需要使用 PME 进行 Markdown 文档写作、编辑、导出与分享的用户
 >
@@ -106,11 +106,11 @@ npm run tauri:build
 
 ```
 src-tauri/target/release/pme.exe
-src-tauri/target/release/bundle/nsis/PME_0.2.11_x64-setup.exe
-src-tauri/target/release/bundle/msi/PME_0.2.11_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/PME_0.2.12_x64-setup.exe
+src-tauri/target/release/bundle/msi/PME_0.2.12_x64_en-US.msi
 ```
 
-双击 `PME_0.2.11_x64-setup.exe` 即可安装，之后从开始菜单或桌面快捷方式启动 PME。
+双击 `PME_0.2.12_x64-setup.exe` 即可安装，之后从开始菜单或桌面快捷方式启动 PME。
 
 ### 2.3 启动体验
 
@@ -588,8 +588,8 @@ PME 集成了 AI 助手功能，可对文档内容进行智能处理。需要在
 
 ### 10.1 打开 AI 助手
 
-- 选中需要处理的文本后，点击工具条中的 AI 按钮，或使用菜单「编辑 → AI 助手」。
-- AI 助手弹窗会显示当前选中的文本字数，并提供多种 AI 功能选项。
+- 选中需要处理的文本后，点击工具条「AI」分区中的铅笔按钮（悬停提示「AI 润色助手」），或使用菜单「编辑 → AI 助手」。
+- AI 润色助手弹窗会显示当前选中的文本字数，并提供润色、精简、扩写、正式化、口语化、翻译、摘要、续写等处理功能。
 
 ### 10.2 功能列表
 
@@ -615,7 +615,7 @@ PME 集成了 AI 助手功能，可对文档内容进行智能处理。需要在
 
 ### 10.4 自定义功能
 
-- 点击 AI 助手弹窗右上角的配置按钮（⚙️），可进入自定义功能配置。
+- 点击 AI 助手弹窗右上角的配置按钮，可进入自定义功能配置。
 - 在配置界面中，可添加、修改、删除自定义 AI 功能。
 - 每个自定义功能包含：功能名称和提示词模板（使用 `{{text}}` 表示选中文本）。
 - 新增的自定义功能会显示在 AI 助手的功能按钮列表中。

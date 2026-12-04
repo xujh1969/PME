@@ -2,9 +2,9 @@
 
 PME 是一个本地优先的 Markdown 可视化编辑器，基于 Tauri 2 和 TipTap v3 构建。
 
-**当前版本**: 0.2.11
+**当前版本**: 0.2.12
 
-下载地址：https://github.com/xujh1969/PME/releases/tag/v0.2.11
+下载地址：https://github.com/xujh1969/PME/releases/tag/v0.2.12
 
 ## 界面预览
 
@@ -149,8 +149,8 @@ npm run tauri:build
 ### 构建产物
 
 - 可执行文件：`src-tauri/target/release/pme.exe`
-- NSIS 安装包：`src-tauri/target/release/bundle/nsis/PME_0.2.11_x64-setup.exe`
-- MSI 安装包：`src-tauri/target/release/bundle/msi/PME_0.2.11_x64_en-US.msi`
+- NSIS 安装包：`src-tauri/target/release/bundle/nsis/PME_0.2.12_x64-setup.exe`
+- MSI 安装包：`src-tauri/target/release/bundle/msi/PME_0.2.12_x64_en-US.msi`
 
 ## 项目结构
 
@@ -213,8 +213,7 @@ PME_Trae/
 │   │   ├── app-command-runner.mjs # 应用命令处理
 │   │   └── ...               # 其他 UI 模块
 │   └── assets/               # 静态资源
-│       ├── PME使用说明书.md  # 内置使用说明书
-│       └── hero.mp4          # 首页背景视频
+│       └── PME使用说明书.md  # 内置使用说明书
 ├── public/                   # 浏览器与内置说明书可访问的静态资源
 │   └── screenshots/          # README 与帮助文档截图
 ├── src-tauri/                # Tauri 后端代码

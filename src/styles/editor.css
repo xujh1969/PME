@@ -149,22 +149,19 @@
   color: var(--color-ink);
   font-weight: 500;
   font-family: var(--font-family-display-configured, var(--font-display));
-  letter-spacing: -0.32px;
+  letter-spacing: 0;
 }
 
 .ProseMirror h1 {
   font-size: 2.5rem;
-  letter-spacing: -0.96px;
 }
 
 .ProseMirror h2 {
   font-size: 1.875rem;
-  letter-spacing: -0.36px;
 }
 
 .ProseMirror h3 {
   font-size: 1.5rem;
-  letter-spacing: -0.24px;
 }
 
 .ProseMirror h4 {
@@ -823,7 +820,7 @@
   background: var(--color-surface);
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 140ms var(--motion-ease), border-color 140ms var(--motion-ease), color 140ms var(--motion-ease);
 }
 
 .ProseMirror .mindmap-diagram__drag-toggle:hover {

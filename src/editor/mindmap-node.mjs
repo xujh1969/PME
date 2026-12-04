@@ -24,7 +24,7 @@ export function selectMindMapMode() {
         <section class="text-modal__body" style="padding: var(--space-lg);">
           <div style="display: flex; flex-direction: column; gap: 8px;">
             ${MINDMAP_MODES.map((mode) => `
-              <button type="button" class="mindmap-mode-button" data-mode="${mode.id}" data-direction="${mode.direction}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: var(--color-canvas); cursor: pointer; transition: all 0.2s ease; text-align: left;">
+              <button type="button" class="mindmap-mode-button" data-mode="${mode.id}" data-direction="${mode.direction}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: var(--color-canvas); cursor: pointer; transition: background-color 140ms var(--motion-ease), border-color 140ms var(--motion-ease), color 140ms var(--motion-ease); text-align: left;">
                 <span style="font-size: 14px; color: var(--color-ink);">${mode.label}</span>
                 <span class="mindmap-mode-arrow" style="font-size: 16px;">${mode.id === "right" ? "→" : mode.id === "left" ? "←" : "↔"}</span>
               </button>
@@ -141,7 +141,7 @@ export const MindMap = Node.create({
       content.className = "mindmap-diagram__content";
       dragToggle.className = "mindmap-diagram__drag-toggle";
       dragToggle.title = "编辑模式";
-      dragToggle.innerHTML = '<span aria-hidden="true">🖊</span>';
+      dragToggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
       wrapper.dataset.mindmap = node.attrs.raw || serializeMindMapData(node.attrs.data);
       viewport.appendChild(content);
       wrapper.appendChild(dragToggle);

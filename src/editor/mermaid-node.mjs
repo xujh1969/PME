@@ -347,7 +347,7 @@ async function renderMermaidDiagram(element, code) {
     mermaid.reset();
     initMermaidTheme();
     element.innerHTML = `<div class="mermaid-diagram__error">
-      <div class="mermaid-diagram__error-icon">⚠</div>
+      <div class="mermaid-diagram__error-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
       <div class="mermaid-diagram__error-message">${escapeHtml(error.message || "Mermaid 图表渲染错误")}</div>
     </div>`;
     element.closest(".mermaid-diagram")?.classList.add("mermaid-diagram--error");

@@ -202,13 +202,13 @@ function buildHtmlExportHtml({ title, documentHtml }) {
       color: var(--color-ink);
       font-weight: 500;
       font-family: var(--font-display);
-      letter-spacing: -0.32px;
+      letter-spacing: 0;
       margin: 1.5em 0 0.5em;
     }
 
-    h1 { font-size: 2.5rem; letter-spacing: -0.96px; }
-    h2 { font-size: 1.875rem; letter-spacing: -0.36px; }
-    h3 { font-size: 1.5rem; letter-spacing: -0.24px; }
+    h1 { font-size: 2.5rem; }
+    h2 { font-size: 1.875rem; }
+    h3 { font-size: 1.5rem; }
     h4 { font-size: 1.25rem; }
     h5 { font-size: 1.125rem; }
     h6 { font-size: 1rem; }
@@ -842,7 +842,7 @@ function buildHtmlExportHtml({ title, documentHtml }) {
       padding: 0;
       background: transparent;
       border: none;
-      font-weight: 700;
+      font-weight: 500;
       line-height: 1.7;
       min-height: 0;
       list-style: none;

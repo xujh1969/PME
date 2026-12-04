@@ -264,12 +264,14 @@ test("inserts paragraphs around selected block nodes instead of raw cursor offse
   assert.equal(editorCommandRunnerSource.includes('insertParagraphAroundSelection?.(editor, "below")'), true);
 });
 
-test("renders a visual hero welcome page with markdown file actions", () => {
-  assert.equal(welcomeStyles.includes(".welcome__video"), true);
+test("renders a sketch-illustrated welcome page with markdown file actions", () => {
+  assert.equal(welcomeStyles.includes(".welcome-illustration"), true);
   assert.equal(welcomeStyles.includes(".welcome-hero__actions"), true);
   assert.equal(welcomeStyles.includes(".hero-button--primary"), true);
-  assert.equal(appSource.includes('<video class="welcome__video"'), true);
-  assert.equal(appSource.includes('<source src="/assets/hero.mp4"'), true);
+  assert.equal(appSource.includes('<div class="welcome-illustration"'), true);
+  assert.equal(appSource.includes('import welcomeFieldGuide from "./assets/welcome-field-guide.svg?raw";'), true);
+  assert.equal(appSource.includes('<div class="welcome-preview"'), false);
+  assert.equal(appSource.includes('<video class="welcome__video"'), false);
   assert.equal(appSource.includes('data-action="open-markdown-file"'), true);
   assert.equal(appSource.includes('data-action="open-folder"'), false);
   assert.equal(appSource.includes("createStandaloneMarkdownDocument"), true);

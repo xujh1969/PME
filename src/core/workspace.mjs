@@ -20,7 +20,7 @@ export function createWorkspaceSnapshot(projectName) {
   return {
     directories: ["assets"],
     files: {
-      "README.md": `# ${config.projectName}\n\nStart writing with PME.\n`,
+      "README.md": `# ${config.projectName}\n\n在这里记录项目背景、进度与相关资料。\n`,
     },
   };
 }

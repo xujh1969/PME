@@ -9,18 +9,18 @@
  * ============================================================ */
 
 .toolbar button.is-active {
-  border-color: var(--color-primary);
-  background: var(--color-card-lavender);
-  color: var(--color-brand-purple-800);
+  border-color: var(--color-hairline-strong);
+  background: var(--color-surface-strong);
+  color: var(--color-ink);
 }
 
 [data-theme="dark"] .toolbar button.is-active {
-  background: rgba(124, 58, 237, 0.2);
-  color: #a78bfa;
+  background: var(--color-surface-strong);
+  color: var(--color-ink);
 }
 
 .statusbar {
-  gap: 18px;
+  gap: 16px;
   border-top: 1px solid var(--color-hairline);
   border-bottom: 0;
   color: var(--color-slate);
@@ -340,8 +340,6 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-steel);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .settings-section label:not(.settings-toggle) {
@@ -445,7 +443,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-canvas);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 140ms var(--motion-ease), border-color 140ms var(--motion-ease), color 140ms var(--motion-ease);
 }
 
 .mermaid-ai-modal__grid-item:hover {

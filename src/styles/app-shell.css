@@ -261,15 +261,7 @@
 }
 
 .toolbar {
-  gap: 18px;
-}
-
-:is(.toolbar, .find-box) {
-  --toolbar-hover-ink: #6238a8;
-}
-
-[data-theme="dark"] :is(.toolbar, .find-box) {
-  --toolbar-hover-ink: #b8a1ff;
+  gap: 16px;
 }
 
 :is(.toolbar .icon-button, .find-box .find-option) {
@@ -279,20 +271,23 @@
 :is(.toolbar .icon-button, .find-box .find-option)::after {
   content: "";
   position: absolute;
-  inset: 1px;
+  inset: 0;
+  z-index: 0;
+  border: 1px solid var(--color-hairline);
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--toolbar-hover-ink) 20%, transparent), transparent 75%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--toolbar-hover-ink) 28%, transparent),
-    0 0 8px color-mix(in srgb, var(--toolbar-hover-ink) 19%, transparent);
+  background: var(--color-surface-strong);
   opacity: 0;
-  transform: scale(0.9);
-  transition: opacity 130ms ease-out, transform 150ms ease-out;
+  transition: opacity 140ms var(--motion-ease);
 }
 
 :is(.toolbar .icon-button, .find-box .find-option):enabled:is(:hover, :focus-visible)::after {
   opacity: 1;
-  transform: scale(1);
+}
+
+:is(.toolbar .icon-button, .find-box .find-option) > svg {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -367,6 +362,10 @@
   align-items: center;
   gap: 6px;
   min-height: 41px;
+  transition:
+    background-color 140ms var(--motion-ease),
+    box-shadow 140ms var(--motion-ease),
+    border-radius 140ms var(--motion-ease);
 }
 
 .floating-tools__panel {
@@ -380,10 +379,58 @@
   border-top: 0;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: var(--color-surface-card);
+  opacity: 0;
+  translate: 0 -4px;
+  scale: 1 0.98;
+  transform-origin: top center;
+  transition:
+    display 140ms,
+    opacity 140ms var(--motion-ease),
+    translate 140ms var(--motion-ease),
+    scale 140ms var(--motion-ease);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .floating-tools:is(:hover, :has(:focus-visible)) .floating-tools__panel {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 1 0.98;
+  }
 }
 
 .floating-tools:is(:hover, :has(:focus-visible)) .floating-tools__panel {
   display: grid;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1 1;
+  animation: floating-tools-panel-in 160ms var(--motion-ease) both;
+}
+
+@keyframes floating-tools-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 1 0.98;
+  }
+}
+
+@keyframes floating-tools-panel-in-reduced {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-tools__primary,
+  .floating-tools__panel {
+    transition-duration: 0.1s;
+  }
+
+  .floating-tools:is(:hover, :has(:focus-visible)) .floating-tools__panel {
+    animation-name: floating-tools-panel-in-reduced;
+    animation-duration: 0.1s;
+  }
 }
 
 .floating-tools__row {

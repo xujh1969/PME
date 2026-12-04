@@ -36,21 +36,16 @@
   --color-brand-navy-deep: #0c0a09;
   --color-brand-orange-deep: #c2410c;
   --color-brand-green: #16a34a;
-  --color-brand-purple: #7c3aed;
   --color-brand-teal: #0d9488;
-  --color-card-lavender: #f3f0fb;
-  --color-brand-purple-800: #4c1d95;
-  --color-code-keyword: #7c3aed;
+  --color-accent: #9a3412;
+  --color-accent-strong: #7c2d12;
+  --color-accent-soft: #f6efe8;
+  --color-code-keyword: #9a3412;
   --color-code-number: #c2410c;
   --color-code-string: #16a34a;
   --color-code-title: #2563eb;
   --color-code-type: #0d9488;
   --color-code-tag: #dc2626;
-  --gradient-mint: #a7e5d3;
-  --gradient-peach: #f4c5a8;
-  --gradient-lavender: #c8b8e0;
-  --gradient-sky: #a8c8e8;
-  --gradient-rose: #e8b8c4;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -85,6 +80,7 @@
   font-family: var(--font-ui);
   font-size: 16px;
   letter-spacing: 0.16px;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="dark"] {
@@ -117,11 +113,11 @@
   --color-brand-navy-deep: #1e1e1e;
   --color-brand-orange-deep: #f97316;
   --color-brand-green: #22c55e;
-  --color-brand-purple: #a855f7;
   --color-brand-teal: #14b8a6;
-  --color-card-lavender: #4c1d95;
-  --color-brand-purple-800: #4c1d95;
-  --color-code-keyword: #c792ea;
+  --color-accent: #e9a66b;
+  --color-accent-strong: #f2c49b;
+  --color-accent-soft: #33261f;
+  --color-code-keyword: #e9a66b;
   --color-code-number: #f78c6c;
   --color-code-string: #c3e88d;
   --color-code-title: #82aaff;
@@ -173,18 +169,18 @@ textarea {
 }
 
 button {
-  min-height: 40px;
+  min-height: 36px;
   border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-ink);
   cursor: pointer;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.0;
+  line-height: 1.2;
   white-space: nowrap;
-  padding: 10px 20px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  padding: 8px 16px;
+  transition: background-color 140ms var(--motion-ease), border-color 140ms var(--motion-ease);
 }
 
 button:hover {
@@ -208,9 +204,9 @@ button.is-primary:hover {
 .tab svg,
 .tree-icon svg,
 .recent-menu svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.9;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
 }
 
 button:hover {

@@ -39,8 +39,6 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-steel);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .settings-preview p {
@@ -496,13 +494,12 @@
   border-radius: var(--radius-lg);
   background: var(--color-swatch) !important;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 140ms var(--motion-ease);
 }
 
 .color-item:hover {
   background: var(--color-swatch) !important;
   border-color: var(--color-ink);
-  transform: scale(1.05);
 }
 
 .color-item--0 { --color-swatch: #000000; }
@@ -620,7 +617,7 @@
   display: block;
   padding: 0;
   background: transparent;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.7;
   min-height: 0;
 }
@@ -705,13 +702,6 @@
   justify-content: center;
   color: var(--color-stone);
   margin-left: -12px;
-}
-
-.drag-handle::before {
-  content: "⋮⋮";
-  font-size: 0.75rem;
-  letter-spacing: -2px;
-  line-height: 1;
 }
 
 .drag-handle:active {

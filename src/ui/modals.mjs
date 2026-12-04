@@ -20,10 +20,6 @@ export {
   repairExistingSvgCode,
 };
 
-function wand2Icon() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>`;
-}
-
 export function hideTableBubbleToolbar() {
   const bubble = document.querySelector("[data-table-bubble]");
   bubble?.classList.remove("is-visible");
@@ -192,7 +188,7 @@ export function openTextEditorModal({ title, value, rows = 8, monospace = true, 
       <div class="text-modal__dialog ${hasScale ? "text-modal__dialog--with-field" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
         <header class="text-modal__header">
           <strong>${escapeHtml(title)}</strong>
-          ${onAiGenerate ? `<button class="icon-button ai-magic-button" data-modal-action="ai" title="AI助手" aria-label="AI助手">${wand2Icon()}</button>` : ""}
+          ${onAiGenerate ? `<button class="icon-button ai-magic-button" data-modal-action="ai" title="AI助手" aria-label="AI助手"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11"/><path d="m13 6 5 5"/><path d="M18 3l.8 2.2L21 6l-2.2.8L18 9l-.8-2.2L15 6l2.2-.8z" fill="currentColor" stroke="none"/><path d="M6 5l.5 1.5L8 7l-1.5.5L6 9l-.5-1.5L4 7l1.5-.5z" fill="currentColor" stroke="none"/></svg></button>` : ""}
           <button class="icon-button" data-modal-action="cancel" title="取消" aria-label="取消">&times;</button>
         </header>
         ${hasScale ? `<label class="text-modal__field text-modal__field--inline"><span>显示比例</span><select data-text-editor-scale>${buildTextEditorScaleOptions(scale)}</select></label>` : ""}

@@ -17,7 +17,7 @@ test("creates the default PME workspace snapshot", () => {
 
   assert.deepEqual(snapshot.directories, ["assets"]);
   assert.deepEqual(Object.keys(snapshot.files), ["README.md"]);
-  assert.equal(snapshot.files["README.md"], "# MyProject\n\nStart writing with PME.\n");
+  assert.equal(snapshot.files["README.md"], "# MyProject\n\n在这里记录项目背景、进度与相关资料。\n");
 });
 
 test("normalizes blank project names", () => {
