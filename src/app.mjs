@@ -504,7 +504,7 @@ function renderWelcome() {
     <main class="welcome">
       <section class="welcome-hero">
         <div class="welcome-hero__content">
-          <p class="welcome-hero__kicker">PME · 本地 Markdown 编辑器 <span class="welcome-hero__version">v0.2.12</span></p>
+          <p class="welcome-hero__kicker">PME · 本地 Markdown 编辑器 <span class="welcome-hero__version">v0.2.13</span></p>
           <h1>一个免费可离线的<br />单文件MD编辑器</h1>
           <p class="welcome-hero__copy">离线编辑标准 Markdown，标题、表格、公式和素材都留在源文件里；需要分享时再打包资源。</p>
           <div class="welcome-hero__actions">

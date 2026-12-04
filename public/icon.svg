@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>PME 程序图标</title>
+  <!-- E1 定稿 · 程序图标：品牌蓝方块 + 白色稿纸，# 标题行 + 光标 -->
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="#3567D6"/>
+  <g transform="translate(48.6,48.6) scale(0.62)">
+    <path fill="#FFFFFF" d="M64 24 H172 L208 60 V216 A14 14 0 0 1 194 230 H62 A14 14 0 0 1 48 216 V38 A14 14 0 0 1 64 24 Z"/>
+    <path fill="#E7ECF2" d="M172 32 L202 62 L172 62 Z"/>
+    <g fill="#3567D6">
+      <rect x="80" y="86" width="10" height="38" rx="5"/>
+      <rect x="98" y="86" width="10" height="38" rx="5"/>
+      <rect x="72" y="94" width="44" height="10" rx="5"/>
+      <rect x="72" y="110" width="44" height="10" rx="5"/>
+    </g>
+    <rect x="126" y="94" width="54" height="22" rx="11" fill="#2F3B4C"/>
+    <rect x="76" y="146" width="104" height="14" rx="7" fill="#C7D0DA"/>
+    <rect x="76" y="174" width="72" height="14" rx="7" fill="#C7D0DA"/>
+    <rect x="156" y="168" width="14" height="28" rx="3" fill="#3567D6"/>
+  </g>
+</svg>
