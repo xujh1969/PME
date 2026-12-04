@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" role="img"><title>一页有内容的手册</title><style>
+svg{--paper:#fffefb;--back:#eae7df;--ink:#252420;--muted:#6c675e;--rule:#b9b2a4;--shadow:#211c15;color:var(--ink)}
+@media(prefers-color-scheme:dark){svg{--paper:#33322f;--back:#262522;--ink:#f1ede3;--muted:#c6bdb0;--rule:#83796b;--shadow:#000}}
+.paper{fill:var(--paper);stroke:var(--rule)}.back{fill:var(--back);stroke:var(--rule)}.ink{fill:var(--ink)}.muted{fill:var(--muted)}.rule{fill:none;stroke:var(--rule)}.line{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}.mono{font-family:Consolas,monospace}.serif{font-family:Georgia,serif}.label{font:13px Consolas,monospace;letter-spacing:1px}
+</style>
+<defs><filter id="shadow" x="-35%" y="-35%" width="170%" height="185%"><feDropShadow dx="0" dy="19" stdDeviation="17" flood-color="var(--shadow)" flood-opacity=".24"/></filter></defs><g filter="url(#shadow)"><g transform="rotate(7 300 225)"><rect class="back" x="164" y="63" width="302" height="339" rx="4"/><path class="rule" d="M448 85v295"/></g><g transform="rotate(-6 300 226)">
+<rect class="paper" x="140" y="42" width="312" height="360" rx="4"/>
+<text class="ink serif" x="166" y="130" font-size="83" font-weight="bold">#</text>
+<text class="muted label" x="239" y="89">PROJECT NOTES</text><text class="ink serif" x="238" y="119" font-size="28">Field guide</text>
+<path class="rule" d="M168 150h255"/>
+<path class="line" stroke-width="3" opacity=".54" d="M169 176h228m-228 15h242m-242 15h181m-181 24h220m-220 15h143"/>
+<g transform="translate(168 272)"><rect width="104" height="54" rx="2" fill="var(--back)" stroke="var(--rule)"/><path class="rule" d="M0 18h104M0 36h104M59 0v54"/><path class="line" stroke-width="2" d="M10 9h24m35 0h19m-78 18h20m39 0h15m-74 18h27m32 0h13"/></g><g transform="translate(306 272)"><path class="line" d="M53 18v11H17v12m36-12h36v12"/><rect class="ink" x="37" width="32" height="18" rx="3"/><rect class="paper" y="41" width="34" height="16" rx="3"/><rect class="paper" x="72" y="41" width="34" height="16" rx="3"/></g>
+<path class="rule" d="M168 351h255"/><text class="muted label" x="169" y="375">field-guide.md</text>
+</g></g></svg>

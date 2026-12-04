@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" role="img"><title>同一段内容，两种读法</title><style>
+svg{--paper:#fffefb;--back:#eae7df;--ink:#252420;--muted:#6c675e;--rule:#b9b2a4;--shadow:#211c15;color:var(--ink)}
+@media(prefers-color-scheme:dark){svg{--paper:#33322f;--back:#262522;--ink:#f1ede3;--muted:#c6bdb0;--rule:#83796b;--shadow:#000}}
+.paper{fill:var(--paper);stroke:var(--rule)}.back{fill:var(--back);stroke:var(--rule)}.ink{fill:var(--ink)}.muted{fill:var(--muted)}.rule{fill:none;stroke:var(--rule)}.line{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}.mono{font-family:Consolas,monospace}.serif{font-family:Georgia,serif}.label{font:13px Consolas,monospace;letter-spacing:1px}
+</style>
+<defs><filter id="shadow" x="-35%" y="-35%" width="170%" height="185%"><feDropShadow dx="0" dy="19" stdDeviation="17" flood-color="var(--shadow)" flood-opacity=".24"/></filter></defs><g filter="url(#shadow)" transform="rotate(-4 300 230)">
+<path class="back" d="M50 108q120-34 250 6 130-40 250-6v255q-130-28-250 6-120-34-250-6Z"/>
+<path class="paper" d="M61 94q123-26 239 18v241q-116-36-239-8Z"/>
+<path class="paper" d="M300 112q116-44 239-18v251q-123-28-239 8Z"/>
+<path class="rule" d="M300 116v231"/>
+<g class="mono" font-size="16" transform="translate(82 137)">
+<text class="muted label">SOURCE .MD</text><text class="ink" y="45" font-weight="700"># Project notes</text><text class="muted" y="80">Scope and checks</text>
+<text class="ink" y="123">| Item  | Qty |</text><text class="muted" y="144">| ----- | --- |</text><text class="ink" y="165">| Draft |  2  |</text>
+</g><g transform="translate(326 139)"><text class="muted label">PREVIEW</text><text class="ink serif" y="44" font-size="26" font-weight="bold">Project notes</text><text class="muted serif" y="77" font-size="16">Scope and checks</text>
+<rect class="back" y="103" width="170" height="27"/><path class="rule" d="M0 103h170v54H0zM0 130h170m-53-27v54"/>
+<g class="ink serif" font-size="15"><text x="10" y="122">Item</text><text x="128" y="122">Qty</text><text x="10" y="149">Draft</text><text x="134" y="149">2</text></g>
+</g></g></svg>
