@@ -5429,7 +5429,9 @@ async function handlePaste(event) {
     && !editor.isActive("blockMath");
   const clipboardFragments = !pastePlainTextMode && isStructuredTextTarget
     ? clipboardContentToFragments({
-      html: event.clipboardData?.getData("text/html") || "",
+      // 纯文本本身就是完整 Markdown（含表格）时，不让 HTML 表格路径抢跑——
+      // HTML 片段提取会把粗体/标题/链接扒成裸文本，格式全丢
+      html: looksLikeMarkdown(text) ? "" : event.clipboardData?.getData("text/html") || "",
       text: text || "",
     })
     : [];
