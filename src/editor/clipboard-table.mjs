@@ -269,6 +269,34 @@ export function clipboardContentToFragments({ html = "", text = "" } = {}) {
   return htmlFragments.length ? htmlFragments : getTsvFragments(text);
 }
 
+const RICH_CONTENT_SELECTOR = [
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "ul", "ol", "li", "pre", "code", "blockquote",
+  "b", "strong", "i", "em", "u", "s", "del", "strike",
+  "a[href]", "img", "sub", "sup", "mark", "hr",
+].join(",");
+
+export function htmlHasRichContent(html, parseDocument = parseClipboardHtml) {
+  if (!html) {
+    return false;
+  }
+  const body = parseDocument(html)?.body;
+  return Boolean(body?.querySelector?.(RICH_CONTENT_SELECTOR));
+}
+
+export function looksLikeMarkdown(text) {
+  if (!text) {
+    return false;
+  }
+  return /(^|\n)\s{0,3}#{1,6}\s/.test(text)
+    || /(^|\n)\s*(```|~~~)/.test(text)
+    || /(^|\n)\s{0,3}([-*+]|\d+[.)])\s/.test(text)
+    || /\*\*[^*\n]+\*\*/.test(text)
+    || /(^|\n)\s{0,3}>\s/.test(text)
+    || /\[[^\]\n]+\]\([^)\n]+\)/.test(text)
+    || /(^|\n)\s{0,3}\|.*\|\s*(\n|$)/.test(text);
+}
+
 export function clipboardTableToMarkdown({ html = "", text = "" } = {}, getHtmlRows = extractHtmlTableRows) {
   const htmlMarkdown = tableRowsToMarkdown(getHtmlRows(html));
   return htmlMarkdown || tsvToMarkdown(text);

@@ -7,7 +7,9 @@ import {
   clipboardTableToDocument,
   clipboardTableToMarkdown,
   extractHtmlClipboardFragments,
+  htmlHasRichContent,
   inlinePasteContent,
+  looksLikeMarkdown,
   tableRowsToMarkdown,
   tsvToMarkdown,
 } from "../src/editor/clipboard-table.mjs";
@@ -238,4 +240,29 @@ test("pastes a single-line fragment inline instead of starting a new paragraph",
   assert.equal(inlinePasteContent("![图](x.png)", parseMarkdown), null);
   assert.equal(inlinePasteContent("", parseMarkdown), null);
   assert.equal(appSource.includes("inlinePasteContent("), true);
+});
+
+test("detects rich HTML clipboard content", () => {
+  const richBody = { querySelector: () => ({ tagName: "STRONG" }) };
+  const plainBody = { querySelector: () => null };
+  const noBody = () => ({});
+
+  assert.equal(htmlHasRichContent("<ignored>", () => ({ body: richBody })), true);
+  assert.equal(htmlHasRichContent("<ignored>", () => ({ body: plainBody })), false);
+  assert.equal(htmlHasRichContent("<ignored>", noBody), false);
+  assert.equal(htmlHasRichContent("", () => ({ body: richBody })), false);
+  assert.equal(appSource.includes("htmlHasRichContent("), true);
+});
+
+test("detects markdown-looking clipboard text", () => {
+  assert.equal(looksLikeMarkdown("# 标题\n\n正文"), true);
+  assert.equal(looksLikeMarkdown("```js\nconst a = 1;\n```"), true);
+  assert.equal(looksLikeMarkdown("这是 **加粗** 文字"), true);
+  assert.equal(looksLikeMarkdown("- 第一项\n- 第二项"), true);
+  assert.equal(looksLikeMarkdown("> 引用"), true);
+  assert.equal(looksLikeMarkdown("[链接](https://example.com)"), true);
+  assert.equal(looksLikeMarkdown("| 列一 | 列二 |\n| --- | --- |"), true);
+  assert.equal(looksLikeMarkdown("普通段落文字，没有任何标记。"), false);
+  assert.equal(looksLikeMarkdown(""), false);
+  assert.equal(appSource.includes("!looksLikeMarkdown("), true);
 });

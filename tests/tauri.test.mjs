@@ -26,7 +26,14 @@ test("points Tauri to the Vite dev server and production dist", () => {
   assert.equal(tauriConfig.build.devUrl, "http://127.0.0.1:5173");
   assert.equal(tauriConfig.build.frontendDist, "../dist");
   assert.equal(tauriConfig.build.beforeBuildCommand, "npm run build");
-  assert.deepEqual(tauriConfig.bundle.icon, ["icons/icon.ico"]);
+  assert.deepEqual(tauriConfig.bundle.icon, [
+    "icons/32x32.png",
+    "icons/128x128.png",
+    "icons/128x128@2x.png",
+    "icons/icon.png",
+    "icons/icon.icns",
+    "icons/icon.ico",
+  ]);
 });
 
 test("uses a dark native window background during startup", () => {

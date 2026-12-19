@@ -142,7 +142,7 @@ import { insertParagraphAroundSelection } from "./editor/paragraph-actions.mjs";
 import { runEditorCommand as runEditorCommandWithContext } from "./editor/editor-command-runner.mjs";
 import { getClipboardHtmlImageUrl, getImageIntrinsicWidth, getVideoIntrinsicWidth } from "./editor/image-input.mjs";
 import { createEditorExtensions } from "./editor/editor-extensions.mjs";
-import { clipboardContentToFragments, clipboardFragmentsToDocument, inlinePasteContent } from "./editor/clipboard-table.mjs";
+import { clipboardContentToFragments, clipboardFragmentsToDocument, htmlHasRichContent, inlinePasteContent, looksLikeMarkdown } from "./editor/clipboard-table.mjs";
 import { updateSourceTextForTab } from "./editor/editor-tab.mjs";
 import { headingCollapsePlugin } from "./editor/heading-collapse.mjs";
 import { AlignedTableCell, AlignedTableHeader, AssetImage, ParagraphWithIndent } from "./editor/custom-nodes.mjs";
@@ -5440,6 +5440,17 @@ async function handlePaste(event) {
     event.stopImmediatePropagation();
     pastePlainTextMode = false;
     editor.chain().focus().insertContent(clipboardDocument).run();
+    return;
+  }
+
+  const clipboardHtml = event.clipboardData?.getData("text/html") || "";
+  if (clipboardHtml && !pastePlainTextMode && isStructuredTextTarget
+    && !looksLikeMarkdown(text) && htmlHasRichContent(clipboardHtml)) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    pastePlainTextMode = false;
+    editor.chain().focus().insertContent(clipboardHtml).run();
     return;
   }
 
