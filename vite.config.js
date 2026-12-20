@@ -19,11 +19,16 @@ function copyAssets(srcDir, destDir) {
   }
 }
 
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+
 export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
   build: {
     emptyOutDir: true,
